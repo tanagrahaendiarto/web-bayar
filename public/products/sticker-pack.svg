@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Ilustrasi paket stiker">
-  <rect width="800" height="1000" fill="#eef1ee"/>
-  <circle cx="400" cy="500" r="280" fill="#e3e8e3"/>
+  <rect width="800" height="1000" fill="#f1f0ea"/>
+  <circle cx="400" cy="500" r="280" fill="#e7e7e0"/>
   <g transform="rotate(-12 400 500)">
-    <rect x="245" y="330" width="310" height="310" rx="46" fill="#1a4c86"/>
-    <circle cx="400" cy="485" r="70" fill="none" stroke="#efa51f" stroke-width="14"/>
-    <path d="M400 435v100M350 485h100" stroke="#efa51f" stroke-width="14" stroke-linecap="round"/>
+    <rect x="245" y="330" width="310" height="310" rx="46" fill="#111c2b"/>
+    <circle cx="400" cy="485" r="70" fill="none" stroke="#f5a623" stroke-width="14"/>
+    <path d="M400 435v100M350 485h100" stroke="#f5a623" stroke-width="14" stroke-linecap="round"/>
   </g>
   <g transform="rotate(10 400 470)">
-    <rect x="330" y="420" width="250" height="250" rx="40" fill="#efa51f"/>
-    <path d="M395 545l40 40 75-85" fill="none" stroke="#0e1b2c" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="330" y="420" width="250" height="250" rx="40" fill="#f5a623"/>
+    <path d="M395 545l40 40 75-85" fill="none" stroke="#17212f" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   <g transform="rotate(-4 400 500)">
     <rect x="300" y="590" width="230" height="150" rx="30" fill="#fff"/>
-    <path d="M340 665h150" stroke="#1a4c86" stroke-width="14" stroke-linecap="round"/>
+    <path d="M340 665h150" stroke="#111c2b" stroke-width="14" stroke-linecap="round"/>
   </g>
 </svg>

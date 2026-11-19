@@ -15,10 +15,10 @@ export function CategoryGrid({
         <Link
           key={category.id}
           href={`/produk?kategori=${category.slug}`}
-          className="group flex flex-col justify-between gap-6 rounded-lg border border-border bg-surface p-4 shadow-card transition-colors hover:border-primary/40 hover:bg-primary-soft/40"
+          className="group flex flex-col justify-between gap-6 rounded-lg border border-border bg-surface p-4 transition-colors hover:border-ink/30"
         >
           <ArrowUpRight
-            className="size-4 self-end text-muted-foreground transition-colors group-hover:text-primary"
+            className="size-4 self-end text-muted-foreground transition-colors group-hover:text-ink"
             aria-hidden
           />
           <div>

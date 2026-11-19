@@ -1,27 +1,31 @@
 import { ArrowRight, QrCode, ShieldCheck, UserX } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button";
 import { siteConfig } from "@/lib/site";
-import { formatRupiah } from "@/lib/utils";
+import { cn, formatRupiah } from "@/lib/utils";
 import type { ProductWithCategory } from "@/types";
 
 export function Hero({ products }: { products: ProductWithCategory[] }) {
   return (
-    <section className="border-b border-border bg-paper">
-      <div className="container-page grid gap-10 py-14 md:py-20 lg:grid-cols-[1.05fr_1fr] lg:items-center">
+    <section className="bg-primary text-paper">
+      <div className="container-page grid gap-12 py-16 md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-strong">
-            <span className="size-1.5 rounded-full bg-primary" aria-hidden />
+          <p className="inline-flex items-center gap-2 rounded-full border border-paper/20 px-3 py-1 text-xs font-medium text-paper/80">
+            <span className="size-1.5 rounded-full bg-accent" aria-hidden />
             {siteConfig.event.title} · {siteConfig.event.period}
           </p>
 
-          <h1 className="mt-5 max-w-xl text-[2.6rem] leading-[1.05] font-semibold tracking-tight text-balance md:text-6xl">
-            Beli kebutuhan kampus, dananya kembali ke kegiatan.
+          <h1 className="mt-6 max-w-xl text-4xl leading-[1.05] text-balance md:text-5xl lg:text-6xl">
+            Setiap pembelian
+            <br className="hidden md:block" /> punya{" "}
+            <span className="text-accent">tujuan</span>.
           </h1>
 
-          <p className="mt-5 max-w-lg text-base text-muted-foreground md:text-lg">
-            {siteConfig.tagline}. Pilih produk, isi data sekali, bayar dengan QRIS.
-            Tanpa akun, tanpa aplikasi tambahan.
+          <p className="mt-5 max-w-lg text-base text-paper/70 md:text-lg">
+            Beli merchandise kampus, dananya kembali ke kegiatan. Pilih
+            produk, isi data sekali, bayar QRIS — tanpa akun, tanpa aplikasi
+            tambahan.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -30,59 +34,67 @@ export function Hero({ products }: { products: ProductWithCategory[] }) {
             </Link>
             <Link
               href="/#cara-pesan"
-              className={buttonStyles("secondary", "lg")}
+              className={buttonStyles(
+                "secondary",
+                "lg",
+                "border-paper/25 bg-transparent text-paper hover:border-paper/50 hover:bg-paper/10",
+              )}
             >
               Cara pesan
             </Link>
           </div>
 
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+          <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-paper/60">
             <li className="inline-flex items-center gap-2">
-              <UserX className="size-4 text-primary" aria-hidden /> Tanpa akun
+              <UserX className="size-4 text-accent" aria-hidden /> Tanpa akun
             </li>
             <li className="inline-flex items-center gap-2">
-              <QrCode className="size-4 text-primary" aria-hidden /> Bayar QRIS
+              <QrCode className="size-4 text-accent" aria-hidden /> Bayar QRIS
             </li>
             <li className="inline-flex items-center gap-2">
-              <ShieldCheck className="size-4 text-primary" aria-hidden /> Dicek panitia
+              <ShieldCheck className="size-4 text-accent" aria-hidden /> Dicek panitia
             </li>
           </ul>
         </div>
 
-        {/* Papan menu: produk unggulan dalam bentuk daftar harga, seperti
-            spanduk di loket acara. Satu elemen visual yang diingat. */}
-        <div className="rounded-xl bg-ink p-5 text-paper shadow-lift md:p-6">
-          <div className="flex items-center justify-between gap-4">
-            <p className="text-sm font-medium text-paper/70">Paling dicari</p>
-            <span className="rounded-full bg-paper/10 px-3 py-1 text-xs text-paper/80">
-              Stok terbatas
-            </span>
-          </div>
-
-          <ul className="mt-4 divide-y divide-paper/10">
-            {products.map((product) => (
-              <li key={product.id}>
-                <Link
-                  href={`/produk/${product.slug}`}
-                  className="group flex items-center justify-between gap-4 py-3.5"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium group-hover:text-accent">
-                      {product.name}
-                    </span>
-                    <span className="block text-xs text-paper/50">{product.category.name}</span>
+        {/* Kolase produk: tiga tile permukaan hangat di atas navy, dengan
+            pergeseran vertikal sebagai ritme editorial (bukan grid kaku). */}
+        <div>
+          <div className="grid grid-cols-3 gap-3 md:gap-4">
+            {products.map((product, index) => (
+              <Link
+                key={product.id}
+                href={`/produk/${product.slug}`}
+                className={cn(
+                  "group relative rounded-lg bg-surface p-2.5 text-ink transition-transform duration-200 hover:-translate-y-1",
+                  index === 0 && "md:-translate-y-4 md:hover:-translate-y-5",
+                  index === 2 && "md:translate-y-4 md:hover:translate-y-3",
+                )}
+              >
+                {index === 0 && (
+                  <span className="absolute top-4 left-4 z-10 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-ink">
+                    Paling laris
                   </span>
-                  <span className="shrink-0 tabular text-sm font-semibold text-accent">
-                    {formatRupiah(product.price)}
-                  </span>
-                </Link>
-              </li>
+                )}
+                <div className="overflow-hidden rounded-md">
+                  <Image
+                    src={product.imageUrl}
+                    alt={product.name}
+                    width={400}
+                    height={500}
+                    className="w-full transition-transform duration-300 group-hover:scale-105"
+                  />
+                </div>
+                <p className="mt-2.5 truncate text-xs font-medium">{product.name}</p>
+                <p className="tabular text-xs font-semibold text-ink">
+                  {formatRupiah(product.price)}
+                </p>
+              </Link>
             ))}
-          </ul>
-
+          </div>
           <Link
             href="/produk"
-            className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-paper underline-offset-4 hover:underline"
+            className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-paper/70 underline-offset-4 hover:text-paper hover:underline"
           >
             Semua produk <ArrowRight className="size-3.5" aria-hidden />
           </Link>

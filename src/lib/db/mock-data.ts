@@ -21,14 +21,14 @@ const created = (day: number) => `2026-11-${String(day).padStart(2, "0")}T08:00:
 
 export const mockProducts: Product[] = [
   {
-    id: "prd-kaos-bakti",
-    slug: "kaos-bakti-2026",
-    name: "Kaos Bakti 2026",
+    id: "prd-kaos-karsa",
+    slug: "kaos-karsa-2026",
+    name: "Kaos KARSA 2026",
     description:
       "Kaos katun combed 30s dengan sablon plastisol. Desain edisi kegiatan, nyaman dipakai harian, tersedia ukuran M sampai XXL (tulis ukuran di catatan pesanan).",
     price: 95000,
     stock: 42,
-    imageUrl: "/products/kaos-bakti.svg",
+    imageUrl: "/products/kaos-karsa.svg",
     categoryId: "cat-apparel",
     isActive: true,
     isFeatured: true,

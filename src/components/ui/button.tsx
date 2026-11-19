@@ -5,9 +5,9 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const variantStyles: Record<ButtonVariant, string> = {
-  // CTA utama = marigold + teks ink (kontras ±8:1, aman untuk aksesibilitas)
-  primary:
-    "bg-accent text-ink hover:bg-accent-strong shadow-[0_1px_0_rgb(255_255_255/0.35)_inset]",
+  // CTA utama = amber + teks ink (kontras ±7:1, aman untuk aksesibilitas).
+  // Flat: tanpa bayangan inset, sesuai arah editorial.
+  primary: "bg-accent text-ink hover:bg-accent-strong",
   secondary:
     "bg-surface text-ink border border-border-strong hover:border-ink/40 hover:bg-muted",
   ghost: "text-ink hover:bg-muted",

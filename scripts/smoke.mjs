@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 const base = process.argv[2] ?? "http://localhost:3000";
-const shots = join(tmpdir(), "web-bayar-shots");
+const shots = join(tmpdir(), "karsa-shots");
 mkdirSync(shots, { recursive: true });
 
 let step = 0;
@@ -88,13 +88,13 @@ try {
   pass("Filter kategori dan sorting berfungsi");
 
   // 3. Detail produk + keranjang
-  await page.goto(`${base}/produk/kaos-bakti-2026`, { waitUntil: "networkidle" });
+  await page.goto(`${base}/produk/kaos-karsa-2026`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Tambah jumlah" }).click();
   await page.getByRole("button", { name: "Tambah ke keranjang" }).click();
   await page.getByRole("link", { name: /Lihat keranjang/ }).click();
   await page.waitForURL("**/keranjang");
 
-  const cartItem = page.getByRole("listitem").filter({ hasText: "Kaos Bakti 2026" }).first();
+  const cartItem = page.getByRole("listitem").filter({ hasText: "Kaos KARSA 2026" }).first();
   assert(await cartItem.isVisible(), "produk masuk keranjang");
   assert(await cartItem.getByText("190.000").isVisible(), "subtotal 2× harga benar");
   pass("Tambah ke keranjang + stepper jumlah");
@@ -102,7 +102,7 @@ try {
   // persisten setelah reload (localStorage)
   await page.reload({ waitUntil: "networkidle" });
   assert(
-    await page.getByRole("listitem").filter({ hasText: "Kaos Bakti 2026" }).first().isVisible(),
+    await page.getByRole("listitem").filter({ hasText: "Kaos KARSA 2026" }).first().isVisible(),
     "keranjang bertahan setelah reload",
   );
   pass("Keranjang tersimpan di localStorage");
@@ -112,7 +112,7 @@ try {
   assert(
     await page
       .getByRole("listitem")
-      .filter({ hasText: "Kaos Bakti 2026" })
+      .filter({ hasText: "Kaos KARSA 2026" })
       .first()
       .locator("span.tabular")
       .last()
@@ -211,7 +211,7 @@ try {
   pass("Halaman pesanan tidak bisa dibuka hanya dengan nomor order");
 
   // 10. Stok berkurang setelah pesanan
-  await page.goto(`${base}/produk/kaos-bakti-2026`, { waitUntil: "networkidle" });
+  await page.goto(`${base}/produk/kaos-karsa-2026`, { waitUntil: "networkidle" });
   assert(
     (await page.locator("text=/Stok 41|Sisa 41/").count()) > 0,
     "stok kaos berkurang dari 42 menjadi 41",

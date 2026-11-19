@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Ilustrasi hoodie panitia">
-  <rect width="800" height="1000" fill="#eef1ee"/>
-  <circle cx="400" cy="480" r="280" fill="#e3e8e3"/>
-  <path d="M400 300c-74 0-134 52-134 116l-56 92 86 52 44-70v320c0 18 14 32 32 32h56c18 0 32-14 32-32V810c0-18 14-32 32-32s32 14 32 32v-20c0 18 14 32 32 32h56c18 0 32-14 32-32V490l44 70 86-52-56-92c0-64-60-116-134-116z" fill="#0e1b2c"/>
-  <path d="M330 346c18 44 40 66 70 66s52-22 70-66" fill="none" stroke="#eef1ee" stroke-width="12" opacity=".5"/>
-  <path d="M470 560v120" stroke="#efa51f" stroke-width="14" stroke-linecap="round"/>
-  <circle cx="470" cy="548" r="14" fill="#efa51f"/>
-  <path d="M290 700h60M450 700h60" stroke="#eef1ee" stroke-width="10" opacity=".25"/>
+  <rect width="800" height="1000" fill="#f1f0ea"/>
+  <circle cx="400" cy="480" r="280" fill="#e7e7e0"/>
+  <path d="M400 300c-74 0-134 52-134 116l-56 92 86 52 44-70v320c0 18 14 32 32 32h56c18 0 32-14 32-32V810c0-18 14-32 32-32s32 14 32 32v-20c0 18 14 32 32 32h56c18 0 32-14 32-32V490l44 70 86-52-56-92c0-64-60-116-134-116z" fill="#17212f"/>
+  <path d="M330 346c18 44 40 66 70 66s52-22 70-66" fill="none" stroke="#f1f0ea" stroke-width="12" opacity=".5"/>
+  <path d="M470 560v120" stroke="#f5a623" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="470" cy="548" r="14" fill="#f5a623"/>
+  <path d="M290 700h60M450 700h60" stroke="#f1f0ea" stroke-width="10" opacity=".25"/>
 </svg>

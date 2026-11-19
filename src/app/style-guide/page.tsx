@@ -18,10 +18,10 @@ export default function StyleGuidePage() {
     <main className="container-page space-y-12 py-12">
       <header>
         <p className="text-sm font-medium text-primary">Design system</p>
-        <h1 className="mt-2 text-4xl font-semibold md:text-5xl">Web Bayar</h1>
+        <h1 className="mt-2 text-4xl font-semibold md:text-5xl">KARSA</h1>
         <p className="mt-3 max-w-lg text-muted-foreground">
-          Biru institusi untuk ketenangan, marigold untuk satu hal saja: aksi.
-          Sisanya kertas netral.
+          Netral hangat sebagai panggung, navy untuk bab gelap, dan amber hanya
+          untuk aksi. Editorial: Fraunces untuk judul, Plus Jakarta Sans untuk teks.
         </p>
       </header>
 
@@ -50,10 +50,11 @@ export default function StyleGuidePage() {
         <h2 className="text-xl font-semibold">Tipografi</h2>
         <div className="space-y-2 rounded-lg border border-border bg-surface p-6">
           <p className="font-[family-name:var(--font-display)] text-4xl font-semibold">
-            Spanduk kegiatan kampus
+            Editorial & hangat
           </p>
           <p className="text-lg">
-            Plus Jakarta Sans untuk teks. Harga selalu pakai angka rata kolom:{" "}
+            Fraunces untuk judul & angka besar; Plus Jakarta Sans untuk teks.
+            Harga selalu pakai angka rata kolom:{" "}
             <span className="tabular font-semibold">{formatRupiah(125000)}</span>
           </p>
           <p className="text-sm text-muted-foreground">

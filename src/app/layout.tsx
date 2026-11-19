@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Sora } from "next/font/google";
+import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
 /*
   Dua typeface, peran jelas:
-  - Sora (display): headline & angka besar. Geometris, sedikit quirky,
-    tidak se-generic Inter/Geist.
+  - Fraunces (display): headline & angka besar. Serif editorial dengan
+    optical sizing, memberi kesan penerbit yang premium dan muda.
   - Plus Jakarta Sans (teks): dibuat di Jakarta, x-height besar → nyaman
     dibaca di layar HP, dan konteksnya pas untuk audiens Indonesia.
 */
@@ -15,23 +15,24 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-const sora = Sora({
-  variable: "--font-sora",
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
   display: "swap",
+  weight: ["500", "600"],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "Web Bayar — Toko Fundraising Kampus",
-    template: "%s — Web Bayar",
+    default: "KARSA — Setiap pembelian punya tujuan",
+    template: "%s — KARSA",
   },
   description:
-    "Katalog produk resmi kegiatan fundraising kampus. Pesan online, bayar via QRIS, status pesanan bisa dicek kapan saja.",
+    "Katalog merchandise kampus. Pesan online, bayar via QRIS, status pesanan bisa dicek kapan saja. Setiap pembelian punya tujuan.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1a4c86",
+  themeColor: "#111c2b",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="id"
       data-scroll-behavior="smooth"
-      className={`${plusJakarta.variable} ${sora.variable} h-full antialiased`}
+      className={`${plusJakarta.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

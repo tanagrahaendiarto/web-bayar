@@ -4,12 +4,13 @@
   FASE 6 akan memindahkan bagian "store settings" ke tabel Supabase.
 */
 export const siteConfig = {
-  name: "Bakti Kampus",
-  shortName: "Bakti",
-  tagline: "Toko resmi kegiatan fundraising kampus",
+  name: "KARSA",
+  shortName: "KARSA",
+  tagline: "Setiap pembelian punya tujuan",
 
   event: {
-    title: "Pekan Bakti Kampus 2026",
+    // Nama resmi kegiatan diisi panitia; placeholder netral untuk sekarang.
+    title: "Kegiatan Penggalangan Dana 2026",
     period: "1–20 Desember 2026",
     location: "Gedung A, Kampus Utama",
     description:

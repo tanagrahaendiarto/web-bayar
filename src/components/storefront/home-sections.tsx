@@ -23,8 +23,8 @@ export function HowToOrder() {
   return (
     <ol className="grid gap-4 md:grid-cols-3">
       {steps.map((step, index) => (
-        <li key={step.title} className="rounded-lg border border-border bg-surface p-5 shadow-card">
-          <span className="flex size-9 items-center justify-center rounded-full bg-ink font-[family-name:var(--font-display)] text-sm font-semibold text-accent tabular">
+        <li key={step.title} className="rounded-lg border border-border bg-surface p-5">
+          <span className="flex size-9 items-center justify-center rounded-md bg-primary font-[family-name:var(--font-display)] text-sm font-semibold text-accent tabular">
             {index + 1}
           </span>
           <h3 className="mt-4 text-base font-semibold">{step.title}</h3>
@@ -37,7 +37,7 @@ export function HowToOrder() {
 
 export function EventInfo() {
   return (
-    <div className="grid overflow-hidden rounded-xl border border-border bg-surface shadow-card md:grid-cols-[1.4fr_1fr]">
+    <div className="grid overflow-hidden rounded-lg border border-border bg-surface md:grid-cols-[1.4fr_1fr]">
       <div className="p-6 md:p-8">
         <p className="text-sm font-medium text-primary">Tentang kegiatan</p>
         <h2 className="mt-2 text-2xl font-semibold md:text-3xl">{siteConfig.event.title}</h2>
@@ -55,7 +55,7 @@ export function EventInfo() {
           </span>
         </div>
       </div>
-      <div className="flex flex-col justify-between gap-6 bg-ink p-6 text-paper md:p-8">
+      <div className="flex flex-col justify-between gap-6 bg-primary p-6 text-paper md:p-8">
         <div>
           <Target className="size-6 text-accent" aria-hidden />
           <p className="mt-3 text-sm text-paper/60">Target penggalangan dana</p>
@@ -93,7 +93,7 @@ export function Faq() {
 
 export function FinalCta() {
   return (
-    <div className="flex flex-col items-start justify-between gap-6 rounded-xl bg-ink px-6 py-8 text-paper md:flex-row md:items-center md:px-8">
+    <div className="flex flex-col items-start justify-between gap-6 rounded-lg bg-primary px-6 py-8 text-paper md:flex-row md:items-center md:px-8">
       <div>
         <h2 className="text-2xl font-semibold text-balance md:text-3xl">
           Sudah pilih produknya?

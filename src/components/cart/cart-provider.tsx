@@ -10,7 +10,8 @@ import {
 } from "react";
 import type { CartItem, Product } from "@/types";
 
-const STORAGE_KEY = "bakti-cart-v1";
+const STORAGE_KEY = "karsa-cart-v1";
+const LEGACY_STORAGE_KEY = "bakti-cart-v1";
 const MAX_QUANTITY = 99;
 
 type CartInput = Pick<Product, "id" | "slug" | "name" | "price" | "imageUrl" | "stock">;
@@ -31,6 +32,12 @@ const listeners = new Set<() => void>();
 
 function readStorage(): CartItem[] {
   try {
+    // Migrasi satu kali dari key lama (nama brand sebelumnya).
+    if (!window.localStorage.getItem(STORAGE_KEY)) {
+      const legacy = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy) window.localStorage.setItem(STORAGE_KEY, legacy);
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+    }
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);

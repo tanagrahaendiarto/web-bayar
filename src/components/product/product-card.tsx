@@ -9,7 +9,7 @@ export function ProductCard({ product }: { product: ProductWithCategory }) {
   const lowStock = !soldOut && product.stock <= 5;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-card transition-shadow duration-200 hover:shadow-lift">
+    <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-card transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lift">
       <Link
         href={`/produk/${product.slug}`}
         className="relative block aspect-[4/5] overflow-hidden bg-muted"

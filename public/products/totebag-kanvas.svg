@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Ilustrasi totebag kanvas">
-  <rect width="800" height="1000" fill="#eef1ee"/>
-  <circle cx="400" cy="500" r="280" fill="#e3e8e3"/>
-  <path d="M300 300c0-55 45-100 100-100s100 45 100 100" fill="none" stroke="#0e1b2c" stroke-width="26"/>
+  <rect width="800" height="1000" fill="#f1f0ea"/>
+  <circle cx="400" cy="500" r="280" fill="#e7e7e0"/>
+  <path d="M300 300c0-55 45-100 100-100s100 45 100 100" fill="none" stroke="#17212f" stroke-width="26"/>
   <path d="M225 300h350l45 420c2 20-13 37-33 37H213c-20 0-35-17-33-37z" fill="#d9c9a8"/>
   <path d="M225 300h350l8 76H217z" fill="#c9b892"/>
-  <rect x="300" y="470" width="200" height="150" rx="8" fill="#1a4c86"/>
-  <path d="M330 545h140M330 585h90" stroke="#eef1ee" stroke-width="11" stroke-linecap="round"/>
-  <circle cx="400" cy="500" r="14" fill="#efa51f"/>
+  <rect x="300" y="470" width="200" height="150" rx="8" fill="#111c2b"/>
+  <path d="M330 545h140M330 585h90" stroke="#f1f0ea" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="400" cy="500" r="14" fill="#f5a623"/>
 </svg>
