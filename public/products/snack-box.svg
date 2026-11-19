@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Ilustrasi snack box">
+  <rect width="800" height="1000" fill="#eef1ee"/>
+  <circle cx="400" cy="500" r="280" fill="#e3e8e3"/>
+  <path d="M230 430h340l-30 300c-2 18-17 32-35 32H295c-18 0-33-14-35-32z" fill="#d9c9a8"/>
+  <path d="M230 430h340l-14 70H244z" fill="#c9b892"/>
+  <path d="M262 380c0-30 24-54 54-54h168c30 0 54 24 54 54v50H262z" fill="#1a4c86"/>
+  <path d="M330 380h140" stroke="#efa51f" stroke-width="14" stroke-linecap="round"/>
+  <path d="M320 600c40-40 120-40 160 0" fill="none" stroke="#1a4c86" stroke-width="14" stroke-linecap="round"/>
+</svg>

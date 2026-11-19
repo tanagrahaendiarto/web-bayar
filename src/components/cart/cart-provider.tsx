@@ -1,0 +1,197 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import type { CartItem, Product } from "@/types";
+
+const STORAGE_KEY = "bakti-cart-v1";
+const MAX_QUANTITY = 99;
+
+type CartInput = Pick<Product, "id" | "slug" | "name" | "price" | "imageUrl" | "stock">;
+
+type Snapshot = { items: CartItem[]; hydrated: boolean };
+
+/*
+  localStorage adalah "external store" bagi React. Primitive resminya
+  useSyncExternalStore: tidak ada setState di effect, aman saat hydration
+  (server merender keranjang kosong), dan sinkron antar-tab gratis.
+  Item hanya menyimpan snapshot ringkas; harga final tetap dari server.
+*/
+
+const SERVER_SNAPSHOT: Snapshot = { items: [], hydrated: false };
+let clientSnapshot: Snapshot = SERVER_SNAPSHOT;
+let loaded = false;
+const listeners = new Set<() => void>();
+
+function readStorage(): CartItem[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isValidItem);
+  } catch {
+    return [];
+  }
+}
+
+function isValidItem(value: unknown): value is CartItem {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.productId === "string" &&
+    typeof item.slug === "string" &&
+    typeof item.name === "string" &&
+    typeof item.price === "number" &&
+    typeof item.imageUrl === "string" &&
+    typeof item.stock === "number" &&
+    typeof item.quantity === "number" &&
+    item.quantity > 0
+  );
+}
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function ensureLoaded() {
+  if (loaded || typeof window === "undefined") return;
+  loaded = true;
+  clientSnapshot = { items: readStorage(), hydrated: true };
+  window.addEventListener("storage", (event) => {
+    if (event.key !== STORAGE_KEY) return;
+    clientSnapshot = { items: readStorage(), hydrated: true };
+    emit();
+  });
+}
+
+function subscribe(listener: () => void) {
+  ensureLoaded();
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getSnapshot() {
+  ensureLoaded();
+  return clientSnapshot;
+}
+
+function getServerSnapshot() {
+  return SERVER_SNAPSHOT;
+}
+
+function commit(items: CartItem[]) {
+  clientSnapshot = { items, hydrated: true };
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // localStorage penuh/diblokir: keranjang tetap jalan di memori.
+  }
+  emit();
+}
+
+type CartContextValue = {
+  items: CartItem[];
+  hydrated: boolean;
+  count: number;
+  subtotal: number;
+  add: (product: CartInput, quantity?: number) => void;
+  setQuantity: (productId: string, quantity: number) => void;
+  remove: (productId: string) => void;
+  clear: () => void;
+};
+
+const CartContext = createContext<CartContextValue | null>(null);
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const { items, hydrated } = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot,
+  );
+
+  const add = useCallback((product: CartInput, quantity = 1) => {
+    if (product.stock <= 0) return;
+    const current = clientSnapshot.items;
+    const cap = Math.min(product.stock, MAX_QUANTITY);
+    const existing = current.find((item) => item.productId === product.id);
+
+    if (existing) {
+      commit(
+        current.map((item) =>
+          item.productId === product.id
+            ? {
+                ...item,
+                price: product.price,
+                stock: product.stock,
+                quantity: Math.min(item.quantity + quantity, cap),
+              }
+            : item,
+        ),
+      );
+      return;
+    }
+
+    commit([
+      ...current,
+      {
+        productId: product.id,
+        slug: product.slug,
+        name: product.name,
+        price: product.price,
+        imageUrl: product.imageUrl,
+        stock: product.stock,
+        quantity: Math.min(quantity, cap),
+      },
+    ]);
+  }, []);
+
+  const setQuantity = useCallback((productId: string, quantity: number) => {
+    commit(
+      clientSnapshot.items.map((item) =>
+        item.productId === productId
+          ? {
+              ...item,
+              quantity: Math.max(1, Math.min(quantity, item.stock, MAX_QUANTITY)),
+            }
+          : item,
+      ),
+    );
+  }, []);
+
+  const remove = useCallback((productId: string) => {
+    commit(clientSnapshot.items.filter((item) => item.productId !== productId));
+  }, []);
+
+  const clear = useCallback(() => commit([]), []);
+
+  const value = useMemo<CartContextValue>(
+    () => ({
+      items,
+      hydrated,
+      count: items.reduce((sum, item) => sum + item.quantity, 0),
+      subtotal: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+      add,
+      setQuantity,
+      remove,
+      clear,
+    }),
+    [items, hydrated, add, setQuantity, remove, clear],
+  );
+
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+}
+
+export function useCart() {
+  const context = useContext(CartContext);
+  if (!context) throw new Error("useCart harus dipakai di dalam <CartProvider>.");
+  return context;
+}

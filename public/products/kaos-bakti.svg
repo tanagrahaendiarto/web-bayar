@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Ilustrasi kaos bakti">
+  <rect width="800" height="1000" fill="#eef1ee"/>
+  <circle cx="400" cy="470" r="285" fill="#e3e8e3"/>
+  <path d="M300 245l-95 55 60 145 55-25v340c0 18 14 32 32 32h296c18 0 32-14 32-32V420l55 25 60-145-95-55c-35 42-88 68-152 68s-113-26-148-68z" fill="#1a4c86"/>
+  <path d="M308 285c38 36 88 55 142 55s104-19 142-55" fill="none" stroke="#0e1b2c" stroke-width="14" stroke-linecap="round" opacity=".35"/>
+  <circle cx="400" cy="520" r="86" fill="none" stroke="#efa51f" stroke-width="12"/>
+  <path d="M400 470v100M350 520h100" stroke="#efa51f" stroke-width="12" stroke-linecap="round"/>
+  <text x="400" y="690" font-family="sans-serif" font-size="30" letter-spacing="8" text-anchor="middle" fill="#eef1ee">BAKTI 2026</text>
+</svg>

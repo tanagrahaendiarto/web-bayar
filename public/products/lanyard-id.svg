@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Ilustrasi lanyard dan ID holder">
+  <rect width="800" height="1000" fill="#eef1ee"/>
+  <circle cx="400" cy="500" r="280" fill="#e3e8e3"/>
+  <path d="M400 230c-90 0-160 70-160 160v120" fill="none" stroke="#1a4c86" stroke-width="34"/>
+  <path d="M400 230c90 0 160 70 160 160v120" fill="none" stroke="#1a4c86" stroke-width="34"/>
+  <text x="503" y="330" font-family="sans-serif" font-size="22" letter-spacing="3" fill="#eef1ee" transform="rotate(78 503 330)">BAKTI</text>
+  <rect x="235" y="470" width="330" height="430" rx="26" fill="#fff" stroke="#0e1b2c" stroke-width="8"/>
+  <rect x="270" y="520" width="130" height="160" rx="10" fill="#e3e8e3"/>
+  <circle cx="335" cy="575" r="30" fill="#1a4c86"/>
+  <path d="M295 665c8-30 24-45 40-45s32 15 40 45" fill="#1a4c86"/>
+  <path d="M430 540h100M430 580h80M430 620h95" stroke="#0e1b2c" stroke-width="10" stroke-linecap="round" opacity=".35"/>
+  <rect x="300" y="760" width="200" height="70" rx="14" fill="#efa51f"/>
+</svg>
