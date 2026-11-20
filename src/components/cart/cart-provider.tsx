@@ -1,10 +1,13 @@
 "use client";
 
+import { Check } from "lucide-react";
 import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -125,8 +128,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     getServerSnapshot,
   );
 
+  // Toast singkat agar pembeli ngeh barangnya masuk keranjang.
+  const [notice, setNotice] = useState<{ id: number; name: string } | null>(null);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   const add = useCallback((product: CartInput, quantity = 1) => {
     if (product.stock <= 0) return;
+    setNotice({ id: Date.now(), name: product.name });
     const current = clientSnapshot.items;
     const cap = Math.min(product.stock, MAX_QUANTITY);
     const existing = current.find((item) => item.productId === product.id);
@@ -194,7 +207,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [items, hydrated, add, setQuantity, remove, clear],
   );
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  return (
+    <CartContext.Provider value={value}>
+      {children}
+      {notice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="toast-in pointer-events-none fixed inset-x-4 bottom-6 z-50 mx-auto flex max-w-sm items-center gap-2.5 rounded-md bg-primary px-4 py-3 text-sm text-paper shadow-lift sm:right-6 sm:left-auto sm:mx-0"
+        >
+          <Check className="size-4 shrink-0 text-accent" aria-hidden />
+          <span className="truncate">
+            <span className="font-medium">{notice.name}</span> masuk keranjang
+          </span>
+        </div>
+      )}
+    </CartContext.Provider>
+  );
 }
 
 export function useCart() {

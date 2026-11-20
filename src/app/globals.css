@@ -93,6 +93,22 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Toast keranjang: muncul pelan dari bawah, sekali jalan. */
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .toast-in {
+    animation: toast-in 180ms ease-out;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
