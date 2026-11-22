@@ -1,13 +1,16 @@
+import type { Database } from "@/types/database";
 import type { Category, Product, ProductWithCategory } from "@/types";
-import { mockCategories, mockProducts } from "./mock-data";
+import { createClient } from "@/lib/supabase/server";
 
 /*
-  REPOSITORY KATALOG (mock).
+  REPOSITORY KATALOG (Supabase).
   ---------------------------------------------------------------
-  Semua fungsi async walaupun datanya lokal. Tujuannya: saat FASE 4
-  memakai Supabase, tanda tangan fungsi di sini tidak berubah — hanya
-  isinya yang diganti dengan query `.from("products").select(...)`.
-  UI tidak pernah tahu (dan tidak perlu tahu) data dari mana.
+  Tanda tangan fungsi & tipe hasil sengaja tidak berubah dari versi mock,
+  jadi seluruh komponen UI tidak perlu tahu sumber datanya.
+
+  RLS `products_public_read` hanya mengembalikan produk aktif untuk anon;
+  filter `is_active` di sini adalah lapis kedua (dan membuat perilaku sama
+  untuk admin yang memakai klien yang sama).
 */
 
 export type ProductSort = "featured" | "newest" | "price-asc" | "price-desc";
@@ -18,66 +21,117 @@ export type ProductQuery = {
   sort?: ProductSort;
 };
 
-const categoryById = new Map(mockCategories.map((c) => [c.id, c]));
+type ProductRow = Database["public"]["Tables"]["products"]["Row"];
+type CategoryRow = Database["public"]["Tables"]["categories"]["Row"];
+type ProductWithCategoryRow = ProductRow & { categories: CategoryRow };
 
-function decorate(product: Product): ProductWithCategory {
-  const category = categoryById.get(product.categoryId);
-  if (!category) throw new Error(`Kategori tidak ditemukan: ${product.categoryId}`);
-  return { ...product, category };
+const PRODUCT_COLUMNS =
+  "id, slug, name, description, price, stock, image_url, category_id, is_active, is_featured, created_at, categories!inner(id, name, slug)";
+
+function toCategory(row: Pick<CategoryRow, "id" | "name" | "slug">): Category {
+  return { id: row.id, name: row.name, slug: row.slug };
 }
 
-function matches(product: Product, query: ProductQuery) {
-  if (!product.isActive) return false;
-
-  if (query.categorySlug) {
-    const category = categoryById.get(product.categoryId);
-    if (category?.slug !== query.categorySlug) return false;
-  }
-
-  const search = query.search?.trim().toLowerCase();
-  if (search) {
-    const haystack = `${product.name} ${product.description}`.toLowerCase();
-    if (!haystack.includes(search)) return false;
-  }
-
-  return true;
+function toProduct(row: ProductRow): Product {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    price: row.price,
+    stock: row.stock,
+    imageUrl: row.image_url,
+    categoryId: row.category_id,
+    isActive: row.is_active,
+    isFeatured: row.is_featured,
+    createdAt: row.created_at,
+  };
 }
 
-function sortProducts(products: Product[], sort: ProductSort = "featured") {
-  const sorted = [...products];
-  switch (sort) {
-    case "price-asc":
-      return sorted.sort((a, b) => a.price - b.price);
-    case "price-desc":
-      return sorted.sort((a, b) => b.price - a.price);
-    case "newest":
-      return sorted.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    case "featured":
-    default:
-      return sorted.sort(
-        (a, b) =>
-          Number(b.isFeatured) - Number(a.isFeatured) ||
-          b.createdAt.localeCompare(a.createdAt),
-      );
-  }
+function toProductWithCategory(row: ProductWithCategoryRow): ProductWithCategory {
+  return { ...toProduct(row), category: toCategory(row.categories) };
+}
+
+function fail(context: string, error: { message: string }) {
+  throw new Error(`[catalog] ${context}: ${error.message}`);
+}
+
+/** Pola ILIKE aman untuk `.or()`: kutip nilai agar koma/kurung tidak jadi filter. */
+function likePattern(value: string) {
+  return `%${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}%`;
 }
 
 export async function listCategories(): Promise<Category[]> {
-  return [...mockCategories];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, name, slug")
+    .order("sort_order", { ascending: true });
+
+  if (error) fail("listCategories", error);
+  return (data ?? []).map(toCategory);
 }
 
 export async function listProducts(
   query: ProductQuery = {},
 ): Promise<ProductWithCategory[]> {
-  const filtered = mockProducts.filter((product) => matches(product, query));
-  return sortProducts(filtered, query.sort).map(decorate);
+  const supabase = await createClient();
+  let request = supabase
+    .from("products")
+    .select(PRODUCT_COLUMNS)
+    .eq("is_active", true);
+
+  if (query.categorySlug) {
+    request = request.eq("categories.slug", query.categorySlug);
+  }
+
+  const search = query.search?.trim();
+  if (search) {
+    const pattern = likePattern(search);
+    request = request.or(
+      `name.ilike."${pattern}",description.ilike."${pattern}"`,
+    );
+  }
+
+  switch (query.sort) {
+    case "price-asc":
+      request = request.order("price", { ascending: true });
+      break;
+    case "price-desc":
+      request = request.order("price", { ascending: false });
+      break;
+    case "newest":
+      request = request.order("created_at", { ascending: false });
+      break;
+    case "featured":
+    default:
+      request = request
+        .order("is_featured", { ascending: false })
+        .order("created_at", { ascending: false });
+      break;
+  }
+
+  const { data, error } = await request;
+  if (error) fail("listProducts", error);
+
+  return (data ?? []).map((row) =>
+    toProductWithCategory(row as ProductWithCategoryRow),
+  );
 }
 
 export async function getProductBySlug(
   slug: string,
 ): Promise<ProductWithCategory | null> {
-  const product = mockProducts.find((p) => p.slug === slug && p.isActive);
-  return product ? decorate(product) : null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("products")
+    .select(PRODUCT_COLUMNS)
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (error) fail("getProductBySlug", error);
+  return data ? toProductWithCategory(data as ProductWithCategoryRow) : null;
 }
 
 export async function getFeaturedProducts(limit = 4): Promise<ProductWithCategory[]> {
@@ -89,9 +143,28 @@ export async function getRelatedProducts(
   product: ProductWithCategory,
   limit = 4,
 ): Promise<ProductWithCategory[]> {
-  const all = await listProducts({ sort: "featured" });
-  return all
-    .filter((p) => p.id !== product.id && p.categoryId === product.categoryId)
-    .concat(all.filter((p) => p.id !== product.id && p.categoryId !== product.categoryId))
-    .slice(0, limit);
+  const supabase = await createClient();
+  const base = () =>
+    supabase
+      .from("products")
+      .select(PRODUCT_COLUMNS)
+      .eq("is_active", true)
+      .neq("id", product.id)
+      .order("is_featured", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+  // Kategori sama didahulukan, sisa slot diisi produk lain — sama seperti
+  // perilaku versi mock.
+  const [sameCategory, others] = await Promise.all([
+    base().eq("category_id", product.categoryId),
+    base().neq("category_id", product.categoryId),
+  ]);
+
+  if (sameCategory.error) fail("getRelatedProducts (kategori)", sameCategory.error);
+  if (others.error) fail("getRelatedProducts (lain)", others.error);
+
+  return [...(sameCategory.data ?? []), ...(others.data ?? [])]
+    .slice(0, limit)
+    .map((row) => toProductWithCategory(row as ProductWithCategoryRow));
 }
