@@ -1,0 +1,22 @@
+project_id = "web-bayar"
+
+[api]
+enabled = true
+schemas = ["public"]
+port = 54421
+
+[db]
+port = 54422
+
+[studio]
+enabled = false
+
+[storage]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]

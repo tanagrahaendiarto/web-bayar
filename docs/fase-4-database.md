@@ -661,7 +661,7 @@ Properti kunci:
 - `.env.example` diberi catatan: publishable key menggantikan anon key
   legacy; bila masih memakai anon, kode tetap bekerja
   (publishable diprioritaskan, fallback anon didokumentasikan di
-  `src/lib/supabase/server.ts` FASE 4.2).
+  `src/lib/supabase/env.ts` FASE 4.2).
 - Token order di query string → `Referrer-Policy: strict-origin-when-cross-origin`
   (default Next); token tidak pernah dikirim ke pihak ketiga.
 
@@ -755,19 +755,30 @@ Perilaku yang dijamin:
 `supabase/seed.sql` = isi 0012 (untuk `supabase db reset`).
 Urutan wajib: tabel → fungsi → RLS → grant (tidak ada jendela tanpa policy).
 
+`0011_storage.sql` dijaga `to_regclass('storage.objects')`: kalau storage-api
+tidak bisa jalan (Docker Desktop bermasalah), migrasi tetap sukses dan
+`scripts/db-checks.mjs` yang bootstrap skema storage minimal lalu memasang
+bucket + 3 policy. Di Supabase hosted guard ini tidak pernah aktif.
+
 **Test plan privilege & storage (gate 4.2/4.5/4.8, nanti jadi
 `scripts/db-checks.mjs`):**
 
-Privilege `private`:
-1. `select has_schema_privilege('anon','private','usage')` → **false**;
-   `has_schema_privilege('authenticated','private','usage')` → **false**.
+Privilege `private` (revisi #7 — mengoreksi rancangan awal):
+1. `has_schema_privilege('anon','private','usage')` → **true**; demikian juga
+   `authenticated`. USAGE skema WAJIB diberikan karena policy RLS (termasuk
+   policy Storage) dievaluasi sebagai role pemanggil dan memanggil
+   `private.order_token_valid()`. JavaScript tidak pernah bisa memanggil
+   helper ini lewat REST: skema `private` tidak terdaftar di `[api] schemas`,
+   jadi `/rest/v1/rpc/is_admin` → 404. Pembatasan nyata ada di GRANT EXECUTE
+   per fungsi, bukan di USAGE skema.
 2. Audit grant per fungsi via `pg_proc` + `pg_has_role`:
    - `private.is_admin` → hanya `authenticated`.
    - `private.order_token_valid` → `anon + authenticated` (wajib; dipakai policy storage).
    - `private.next_order_number`, `private.canonical_items` → **nol** grant keluar.
 3. Exposure via REST (publishable key, `curl`):
    - `POST /rest/v1/rpc/is_admin` → **404** (skema `private` tak terekspos REST).
-   - `GET /rest/v1/orders` sebagai anon → **403**; sebagai authenticated non-admin → kosong (RLS).
+   - `GET /rest/v1/orders` sebagai anon → **ditolak** (401 di PostgREST 16,
+     403 di versi lain); sebagai authenticated non-admin → kosong (RLS).
    - `GET /rest/v1/products` sebagai anon → **200**.
 4. `supabase db advisors`: temuan security-definer = 0.
 
