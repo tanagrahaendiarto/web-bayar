@@ -636,8 +636,13 @@ Properti kunci:
 
 ### 8.4 Auth admin
 
-- Supabase Auth email+password; **signup dimatikan** di Dashboard; akun
-  dibuat panitia manual.
+- Supabase Auth email+password; **signup dimatikan** (`enable_signup = false`
+  di `supabase/config.toml`); akun dibuat panitia manual.
+- Akun admin lokal (Studio dimatikan, jadi tidak lewat Dashboard):
+  `npm run admin:create` — membuat/mereset user Auth lewat Auth Admin API
+  **hanya saat seeding**, lalu mendaftarkan baris `admin_users`. Aplikasi
+  runtime tetap tanpa service role. `supabase db reset` menghapus
+  `auth.users`, jadi jalankan ulang setelah reset.
 - Gerbang peran = baris di `admin_users` (bukan `user_metadata` —
   user-editable).
 - `src/proxy.ts` (Next 16): cek optimistis → redirect `/admin/login` bila

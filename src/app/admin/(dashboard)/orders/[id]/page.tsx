@@ -1,0 +1,207 @@
+import { ArrowLeft, MessageCircle } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { OrderActions } from "@/components/admin/order-actions";
+import { Alert } from "@/components/ui/alert";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
+import { getAdminOrder } from "@/lib/db/admin";
+import { orderStatusMeta, paymentStatusMeta } from "@/lib/status";
+import { formatDateTime, formatRupiah } from "@/lib/utils";
+
+export const metadata = { title: "Detail pesanan" };
+
+export const instant = false;
+
+const proofMeta: Record<string, { label: string; tone: BadgeTone }> = {
+  PENDING: { label: "Menunggu diperiksa", tone: "accent" },
+  ACCEPTED: { label: "Diterima", tone: "success" },
+  REJECTED: { label: "Ditolak", tone: "danger" },
+};
+
+/** Nomor Indonesia (08… / 62…) → tautan wa.me. */
+function waHref(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  return `https://wa.me/${digits.startsWith("0") ? `62${digits.slice(1)}` : digits}`;
+}
+
+export default async function AdminOrderDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  await connection();
+  const order = await getAdminOrder(id);
+  if (!order) notFound();
+
+  const payment = paymentStatusMeta[order.paymentStatus];
+  const status = orderStatusMeta[order.orderStatus];
+  const oldestProof = order.proofs[0];
+
+  return (
+    <div className="space-y-6">
+      <Link
+        href="/admin"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-ink"
+      >
+        <ArrowLeft className="size-4" aria-hidden /> Semua pesanan
+      </Link>
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+            {order.orderNumber}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Dibuat {formatDateTime(order.createdAt)} · diperbarui{" "}
+            {formatDateTime(order.updatedAt)}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Badge tone={payment.tone}>{payment.label}</Badge>
+            <Badge tone={status.tone}>{status.label}</Badge>
+            {order.stockRestoredAt && <Badge tone="neutral">Stok dikembalikan</Badge>}
+          </div>
+        </div>
+        <p className="text-2xl font-semibold tabular-nums">{formatRupiah(order.total)}</p>
+      </div>
+
+      {order.adminNote && (
+        <Alert tone="warning" title="Catatan admin terakhir">
+          {order.adminNote}
+        </Alert>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="rounded-lg border border-border bg-surface p-5">
+          <h2 className="text-base font-semibold">Pelanggan</h2>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div>
+              <dt className="text-muted-foreground">Nama</dt>
+              <dd className="font-medium">{order.customerName}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">WhatsApp</dt>
+              <dd className="flex items-center gap-2">
+                <span className="font-medium">{order.customerPhone}</span>
+                <a
+                  href={waHref(order.customerPhone)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonStyles("secondary", "sm")}
+                >
+                  <MessageCircle className="size-4" aria-hidden /> Chat
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Pengiriman</dt>
+              <dd className="font-medium">
+                {order.deliveryMethod === "pickup" ? "Ambil di lokasi" : "Dikirim"}
+              </dd>
+              {order.customerAddress && <dd className="mt-1">{order.customerAddress}</dd>}
+            </div>
+            {order.customerNote && (
+              <div>
+                <dt className="text-muted-foreground">Catatan pelanggan</dt>
+                <dd>{order.customerNote}</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+
+        <section className="rounded-lg border border-border bg-surface p-5">
+          <h2 className="text-base font-semibold">Pembayaran</h2>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">Batas pembayaran</dt>
+              <dd className="font-medium">{formatDateTime(order.paymentDueAt)}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">Diverifikasi</dt>
+              <dd>{order.verifiedAt ? formatDateTime(order.verifiedAt) : "—"}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">Bukti terakhir</dt>
+              <dd>{oldestProof ? formatDateTime(oldestProof.createdAt) : "Belum ada"}</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-xs text-muted-foreground">{payment.hint}</p>
+        </section>
+      </div>
+
+      <section className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <table className="w-full min-w-[560px] text-left text-sm">
+          <thead className="border-b border-border bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
+            <tr>
+              <th className="px-4 py-3 font-medium">Produk</th>
+              <th className="px-4 py-3 font-medium">Harga</th>
+              <th className="px-4 py-3 font-medium">Qty</th>
+              <th className="px-4 py-3 text-right font-medium">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {order.items.map((item) => (
+              <tr key={item.id}>
+                <td className="px-4 py-3">{item.productName}</td>
+                <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                  {formatRupiah(item.productPrice)}
+                </td>
+                <td className="px-4 py-3 tabular-nums">{item.quantity}</td>
+                <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                  {formatRupiah(item.subtotal)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="border-t border-border">
+            <tr>
+              <td colSpan={3} className="px-4 py-3 text-right text-muted-foreground">
+                Total
+              </td>
+              <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+                {formatRupiah(order.total)}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </section>
+
+      <section className="rounded-lg border border-border bg-surface p-5">
+        <h2 className="text-base font-semibold">Riwayat bukti pembayaran</h2>
+        {order.proofs.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Pelanggan belum mengunggah bukti.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {order.proofs.map((proof) => {
+              const meta = proofMeta[proof.status] ?? proofMeta.PENDING;
+              return (
+                <li key={proof.id} className="rounded-md border border-border p-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={meta.tone}>{meta.label}</Badge>
+                    <span className="text-muted-foreground">
+                      diunggah {formatDateTime(proof.createdAt)}
+                    </span>
+                  </div>
+                  {proof.rejectionReason && (
+                    <p className="mt-2 text-danger">Alasan: {proof.rejectionReason}</p>
+                  )}
+                  {/* ponytail: thumbnail butuh signed URL — FASE 4.5. Path saja
+                      sudah cukup untuk audit sampai upload Storage aktif. */}
+                  <p className="mt-2 font-mono text-xs break-all text-muted-foreground">
+                    {proof.storagePath}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <OrderActions order={order} />
+    </div>
+  );
+}
