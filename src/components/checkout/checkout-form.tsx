@@ -2,7 +2,7 @@
 
 import { ArrowRight, Loader2, ShoppingBag } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { submitCheckout, type CheckoutState } from "@/actions/checkout";
 import { useCart } from "@/components/cart/cart-provider";
 import { Alert } from "@/components/ui/alert";
@@ -20,6 +20,19 @@ export function CheckoutForm() {
   const { items, hydrated, subtotal } = useCart();
   const [state, formAction, pending] = useActionState(submitCheckout, initialState);
   const [method, setMethod] = useState<"pickup" | "delivery">("pickup");
+  // Key dibuat sekali di browser dan disimpan di input tersembunyi. Semua
+  // submit dari halaman ini memakai key yang sama, jadi klik ganda / submit
+  // ulang tidak pernah membuat order kedua — server mengembalikan order lama.
+  // Ditulis lewat ref (bukan state) supaya tidak ada setState di effect dan
+  // markup server tetap identik saat hidrasi. `hydrated` ikut jadi dependensi
+  // karena form baru benar-benar dirender setelah keranjang selesai dimuat.
+  const keyInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const input = keyInputRef.current;
+    if (!input) return;
+    if (state.idempotencyKey) input.value = state.idempotencyKey;
+    else if (!input.value) input.value = crypto.randomUUID();
+  }, [state.idempotencyKey, hydrated]);
   const errors = state.fieldErrors ?? {};
   // Isian terakhir yang dikirim (diisi server setelah submit gagal).
   // Dipakai sebagai defaultValue agar reset form otomatis pasca-gagal
@@ -61,6 +74,13 @@ export function CheckoutForm() {
         value={JSON.stringify(
           items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
         )}
+      />
+      {/* Diisi server setelah submit gagal; retry memakai key yang sama. */}
+      <input
+        ref={keyInputRef}
+        type="hidden"
+        name="idempotencyKey"
+        defaultValue={state.idempotencyKey ?? ""}
       />
 
       <div className="space-y-5">

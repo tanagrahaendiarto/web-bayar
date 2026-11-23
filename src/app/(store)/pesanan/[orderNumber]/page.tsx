@@ -110,6 +110,14 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
               <Badge tone={payment.tone}>{payment.label}</Badge>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">{payment.hint}</p>
+            {needsPayment && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Batas pembayaran:{" "}
+                <span className="font-medium text-ink">
+                  {formatDateTime(order.paymentDueAt)}
+                </span>
+              </p>
+            )}
             {order.paymentProofUrl && (
               <div className="mt-4 flex items-center gap-3 rounded-md border border-border bg-paper p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element -- data URL (mock) */}

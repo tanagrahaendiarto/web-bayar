@@ -15,6 +15,11 @@ export type CheckoutState = {
   fieldErrors?: Record<string, string>;
   issues?: StockIssue[];
   /**
+   * UUID idempotensi. Dipertahankan saat retry supaya order tidak dobel;
+   * diganti hanya kalau isi keranjang berubah (server menolak key lama).
+   */
+  idempotencyKey?: string;
+  /**
    * Isian form yang dikirim user. Form memakainya sebagai defaultValue
    * agar browser me-reset field ke isian terakhir (bukan kosong) setelah
    * submit gagal — tanpa ini, field required jadi kosong dan submit
@@ -29,10 +34,20 @@ export type CheckoutState = {
   };
 };
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function submitCheckout(
   _prev: CheckoutState,
   formData: FormData,
 ): Promise<CheckoutState> {
+  // Key dari form (retry) atau baru (percobaan pertama). Key yang sama
+  // membuat `place_order` mengembalikan order lama, bukan membuat order dobel.
+  const providedKey = String(formData.get("idempotencyKey") ?? "");
+  const idempotencyKey = UUID_RE.test(providedKey)
+    ? providedKey
+    : crypto.randomUUID();
+
   // Isian form sekali baca; dipakai baik untuk validasi maupun untuk
   // mengembalikan nilai ke form setelah submit gagal.
   const values = {
@@ -52,6 +67,7 @@ export async function submitCheckout(
       message: "Periksa kembali data pengiriman.",
       fieldErrors: toFieldErrors(parsed.error),
       values,
+      idempotencyKey,
     };
   }
 
@@ -61,7 +77,11 @@ export async function submitCheckout(
   try {
     itemsInput = JSON.parse(String(formData.get("items") ?? "[]"));
   } catch {
-    return { status: "error", message: "Data keranjang tidak terbaca. Muat ulang halaman." };
+    return {
+      status: "error",
+      message: "Data keranjang tidak terbaca. Muat ulang halaman.",
+      idempotencyKey,
+    };
   }
 
   const items = checkoutItemsSchema.safeParse(itemsInput);
@@ -70,11 +90,13 @@ export async function submitCheckout(
       status: "error",
       message: items.error.issues[0]?.message ?? "Keranjang tidak valid.",
       values,
+      idempotencyKey,
     };
   }
 
   // 3. Buat order: validasi stok, hitung total, snapshot harga, kurangi stok.
   const result = await createOrder({
+    idempotencyKey,
     customerName: parsed.data.customerName,
     customerPhone: parsed.data.customerPhone,
     deliveryMethod: parsed.data.deliveryMethod,
@@ -89,13 +111,18 @@ export async function submitCheckout(
       message: result.error,
       issues: result.issues,
       values,
+      // Keranjang berubah sejak percobaan sebelumnya: pakai key baru agar
+      // klik berikutnya membuat order untuk isi keranjang yang sekarang.
+      idempotencyKey:
+        result.code === "IDEMPOTENCY_PAYLOAD_MISMATCH"
+          ? crypto.randomUUID()
+          : idempotencyKey,
     };
   }
 
   // Stok berubah → segarkan katalog.
   revalidatePath("/");
   revalidatePath("/produk");
-  revalidatePath(`/produk/${result.order.items[0]?.productId}`);
 
   redirect(
     `/pembayaran/${result.order.orderNumber}?token=${result.order.accessToken}`,

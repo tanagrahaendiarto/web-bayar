@@ -73,6 +73,7 @@ begin
     'payment_status', v_order.payment_status,
     'order_status', v_order.order_status,
     'payment_due_at', v_order.payment_due_at,
+    'stock_restored_at', v_order.stock_restored_at,
     'admin_note', v_order.admin_note,
     'created_at', v_order.created_at,
     'updated_at', v_order.updated_at,

@@ -42,6 +42,7 @@ export const orderStatusMeta: Record<
   PROCESSING: { label: "Diproses", tone: "primary" },
   COMPLETED: { label: "Selesai", tone: "success" },
   CANCELLED: { label: "Dibatalkan", tone: "danger" },
+  EXPIRED: { label: "Kedaluwarsa", tone: "danger" },
 };
 
 /** Urutan progres pesanan untuk timeline (CANCELLED tidak termasuk). */

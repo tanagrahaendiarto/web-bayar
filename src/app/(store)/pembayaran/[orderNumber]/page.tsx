@@ -153,7 +153,17 @@ export default async function PaymentPage({ params, searchParams }: Props) {
               <h2 className="text-base font-semibold">Bukti pembayaran</h2>
               <Badge tone={payment.tone}>{payment.label}</Badge>
             </div>
-            <p className="mt-1 mb-4 text-sm text-muted-foreground">{payment.hint}</p>
+            <div className="mt-1 mb-4">
+              <p className="text-sm text-muted-foreground">{payment.hint}</p>
+              {canUpload && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Batas pembayaran:{" "}
+                  <span className="font-medium text-ink">
+                    {formatDateTime(order.paymentDueAt)}
+                  </span>
+                </p>
+              )}
+            </div>
 
             {order.paymentStatus === "REJECTED" && order.adminNote && (
               <Alert tone="danger" title="Alasan penolakan" className="mb-4">

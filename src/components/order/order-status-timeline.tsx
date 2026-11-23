@@ -1,4 +1,4 @@
-import { Check, Circle, XCircle } from "lucide-react";
+import { Check, Circle, TimerOff, XCircle } from "lucide-react";
 import { orderProgress, orderStatusMeta } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@/types";
@@ -10,6 +10,18 @@ export function OrderStatusTimeline({ status }: { status: OrderStatus }) {
       <div className="flex items-center gap-3 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
         <XCircle className="size-4 shrink-0" aria-hidden />
         <p>Pesanan dibatalkan. Hubungi panitia jika ini keliru.</p>
+      </div>
+    );
+  }
+
+  if (status === "EXPIRED") {
+    return (
+      <div className="flex items-center gap-3 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
+        <TimerOff className="size-4 shrink-0" aria-hidden />
+        <p>
+          Pesanan kedaluwarsa karena pembayaran tidak diselesaikan sebelum batas
+          waktu. Silakan buat pesanan baru.
+        </p>
       </div>
     );
   }

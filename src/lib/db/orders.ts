@@ -1,21 +1,20 @@
+import { createClient } from "@/lib/supabase/server";
 import type { DeliveryMethod, Order, OrderItem } from "@/types";
-import { mockProducts } from "./mock-data";
 
 /*
-  REPOSITORY PESANAN (mock, in-memory).
+  REPOSITORY PESANAN (Supabase RPC).
   ---------------------------------------------------------------
-  Meniru perilaku yang nanti dijalankan fungsi Postgres `place_order`
-  di FASE 4:
-  1. harga & total dihitung ulang dari data server (bukan dari browser),
-  2. stok dicek & dikurangi dalam satu operasi,
-  3. order + item disimpan dengan snapshot nama & harga.
+  Semua operasi kritis lewat fungsi Postgres, bukan INSERT langsung:
+  harga dihitung server, stok dikunci & dikurangi dalam transaksi yang
+  sama, dan idempotency key mencegah order ganda.
 
-  Batasan mock (jujur): data hilang saat dev server restart, dan belum
-  atomic terhadap request bersamaan. FASE 4 mengganti seluruh file ini
-  dengan Supabase + RPC transaksional; komponen UI tidak berubah.
+  Bentuk `Order` sengaja tidak berubah supaya komponen UI tidak perlu
+  tahu sumber datanya.
 */
 
 export type CreateOrderInput = {
+  /** UUID dari Server Action; key sama = retry, isi beda = ditolak. */
+  idempotencyKey: string;
   customerName: string;
   customerPhone: string;
   deliveryMethod: DeliveryMethod;
@@ -31,150 +30,198 @@ export type StockIssue = {
   requested: number;
 };
 
+export type PlaceOrderCode =
+  | "INVALID_ITEMS"
+  | "INVALID_CUSTOMER"
+  | "IDEMPOTENCY_PAYLOAD_MISMATCH"
+  | "PRODUCT_UNAVAILABLE"
+  | "STOCK_INSUFFICIENT";
+
 export type CreateOrderResult =
   | { ok: true; order: Order }
-  | { ok: false; error: string; issues?: StockIssue[] };
+  | { ok: false; error: string; code?: PlaceOrderCode; issues?: StockIssue[] };
 
-/* Simpan di globalThis supaya hot-reload dev tidak menghapus data. */
-type OrderStore = Map<string, Order>;
-const globalStore = globalThis as unknown as {
-  __wbOrders?: OrderStore;
-  __wbOrderDay?: { day: string; value: number };
+type PlaceOrderRpc = {
+  ok: boolean;
+  code?: PlaceOrderCode;
+  existing?: boolean;
+  order_number?: string;
+  access_token?: string;
+  total?: number;
+  issues?: {
+    product_id: string;
+    name: string | null;
+    available: number;
+    requested: number;
+  }[];
 };
-const orders = (globalStore.__wbOrders ??= new Map());
 
-function todayKey() {
-  // Tanggal WIB, bukan UTC: order malam hari tetap masuk tanggal yang benar.
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  })
-    .format(new Date())
-    .replaceAll("-", "");
+type GetOrderRpc = {
+  id: string;
+  order_number: string;
+  access_token: string;
+  customer_name: string;
+  customer_phone: string;
+  customer_address: string | null;
+  customer_note: string | null;
+  delivery_method: DeliveryMethod;
+  subtotal: number;
+  total: number;
+  payment_status: Order["paymentStatus"];
+  order_status: Order["orderStatus"];
+  payment_due_at: string;
+  stock_restored_at: string | null;
+  admin_note: string | null;
+  created_at: string;
+  updated_at: string;
+  items: {
+    id: string;
+    order_id: string;
+    product_id: string;
+    product_name: string;
+    product_price: number;
+    quantity: number;
+    subtotal: number | null;
+  }[];
+  latest_proof: {
+    storage_path: string;
+    status: string;
+    rejection_reason: string | null;
+    created_at: string;
+  } | null;
+};
+
+const CODE_MESSAGE: Record<PlaceOrderCode, string> = {
+  INVALID_ITEMS:
+    "Keranjang tidak valid. Kosongkan keranjang lalu tambahkan produk dari katalog terbaru.",
+  INVALID_CUSTOMER: "Data pemesan belum valid. Periksa kembali isian form.",
+  IDEMPOTENCY_PAYLOAD_MISMATCH:
+    "Isi keranjang berubah sejak percobaan sebelumnya. Tekan “Buat pesanan” sekali lagi.",
+  PRODUCT_UNAVAILABLE:
+    "Ada produk di keranjang yang sudah tidak dijual. Hapus produk itu lalu coba lagi.",
+  STOCK_INSUFFICIENT: "Stok beberapa produk tidak mencukupi. Sesuaikan jumlahnya.",
+};
+
+function mapOrder(row: GetOrderRpc): Order {
+  const items: OrderItem[] = (row.items ?? []).map((item) => ({
+    id: item.id,
+    orderId: item.order_id,
+    productId: item.product_id,
+    productName: item.product_name,
+    productPrice: item.product_price,
+    quantity: item.quantity,
+    subtotal: item.subtotal ?? item.product_price * item.quantity,
+  }));
+
+  return {
+    id: row.id,
+    orderNumber: row.order_number,
+    accessToken: row.access_token,
+    customerName: row.customer_name,
+    customerPhone: row.customer_phone,
+    customerAddress: row.customer_address,
+    customerNote: row.customer_note,
+    deliveryMethod: row.delivery_method,
+    subtotal: row.subtotal,
+    total: row.total,
+    paymentStatus: row.payment_status,
+    orderStatus: row.order_status,
+    // URL bertanda tangan baru dibuat di FASE 4.5; path Storage bukan URL
+    // yang bisa dipakai <img>, jadi sengaja null sampai saat itu.
+    paymentProofUrl: null,
+    paymentProofUploadedAt: row.latest_proof?.created_at ?? null,
+    adminNote: row.admin_note,
+    paymentDueAt: row.payment_due_at,
+    stockRestoredAt: row.stock_restored_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    items,
+  };
 }
 
-function nextOrderNumber() {
-  const day = todayKey();
-  const counter = (globalStore.__wbOrderDay ??= { day, value: 0 });
-  if (counter.day !== day) {
-    counter.day = day;
-    counter.value = 0;
-  }
-  counter.value += 1;
-  return `ORD-${day}-${String(counter.value).padStart(4, "0")}`;
-}
-
-function newToken() {
-  return crypto.randomUUID().replaceAll("-", "");
-}
-
-export async function createOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
+export async function createOrder(
+  input: CreateOrderInput,
+): Promise<CreateOrderResult> {
   if (input.items.length === 0) {
     return { ok: false, error: "Keranjang masih kosong." };
   }
 
-  // 1. Gabungkan baris dengan produk sama (anti trik kirim dobel).
-  const merged = new Map<string, number>();
-  for (const line of input.items) {
-    if (!Number.isInteger(line.quantity) || line.quantity < 1) {
-      return { ok: false, error: "Jumlah produk tidak valid." };
-    }
-    merged.set(line.productId, (merged.get(line.productId) ?? 0) + line.quantity);
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("place_order", {
+    p_idempotency_key: input.idempotencyKey,
+    p_customer_name: input.customerName,
+    p_customer_phone: input.customerPhone,
+    p_delivery_method: input.deliveryMethod,
+    // Fungsi SQL menormalkan string kosong menjadi NULL.
+    p_customer_address: input.customerAddress ?? "",
+    p_customer_note: input.customerNote ?? "",
+    p_items: input.items.map((item) => ({
+      product_id: item.productId,
+      quantity: item.quantity,
+    })),
+  });
 
-  // 2. Validasi produk & stok, hitung total dari harga server.
-  const issues: StockIssue[] = [];
-  const resolved: { product: (typeof mockProducts)[number]; quantity: number }[] = [];
-
-  for (const [productId, quantity] of merged) {
-    const product = mockProducts.find((p) => p.id === productId);
-    if (!product || !product.isActive) {
-      return {
-        ok: false,
-        error: "Ada produk di keranjang yang sudah tidak dijual. Hapus lalu coba lagi.",
-      };
-    }
-    if (product.stock < quantity) {
-      issues.push({
-        productId,
-        name: product.name,
-        available: product.stock,
-        requested: quantity,
-      });
-      continue;
-    }
-    resolved.push({ product, quantity });
-  }
-
-  if (issues.length > 0) {
+  if (error) {
+    console.error("[orders] place_order:", error.message);
     return {
       ok: false,
-      error: "Stok beberapa produk tidak mencukupi. Sesuaikan jumlahnya.",
-      issues,
+      error: "Pesanan gagal dibuat karena gangguan server. Coba lagi sebentar.",
     };
   }
 
-  // 3. Susun order + item dengan snapshot.
-  const now = new Date().toISOString();
-  const orderId = crypto.randomUUID();
-  const items: OrderItem[] = resolved.map(({ product, quantity }) => ({
-    id: crypto.randomUUID(),
-    orderId,
-    productId: product.id,
-    productName: product.name,
-    productPrice: product.price,
-    quantity,
-    subtotal: product.price * quantity,
-  }));
-  const subtotal = items.reduce((sum, item) => sum + item.subtotal, 0);
-
-  const order: Order = {
-    id: orderId,
-    orderNumber: nextOrderNumber(),
-    accessToken: newToken(),
-    customerName: input.customerName,
-    customerPhone: input.customerPhone,
-    customerAddress: input.customerAddress?.trim() || null,
-    customerNote: input.customerNote?.trim() || null,
-    deliveryMethod: input.deliveryMethod,
-    subtotal,
-    total: subtotal,
-    paymentStatus: "UNPAID",
-    orderStatus: "PENDING",
-    paymentProofUrl: null,
-    paymentProofUploadedAt: null,
-    adminNote: null,
-    createdAt: now,
-    updatedAt: now,
-    items,
-  };
-
-  // 4. Simpan lalu kurangi stok (di Postgres ini satu transaksi).
-  for (const { product, quantity } of resolved) {
-    product.stock -= quantity;
+  const result = data as PlaceOrderRpc | null;
+  if (!result?.ok) {
+    const code = result?.code;
+    return {
+      ok: false,
+      code,
+      error: code ? CODE_MESSAGE[code] : "Pesanan gagal dibuat. Coba lagi.",
+      issues: result?.issues?.map((issue) => ({
+        productId: issue.product_id,
+        name: issue.name ?? "Produk tidak tersedia",
+        available: issue.available,
+        requested: issue.requested,
+      })),
+    };
   }
-  orders.set(order.orderNumber, order);
+
+  if (!result.order_number || !result.access_token) {
+    return { ok: false, error: "Server tidak mengembalikan nomor pesanan." };
+  }
+
+  const order = await getOrderForCustomer(result.order_number, result.access_token);
+  if (!order) {
+    return {
+      ok: false,
+      error:
+        "Pesanan sudah dibuat, tetapi gagal dibuka. Cek status lewat halaman Lacak.",
+    };
+  }
 
   return { ok: true, order };
 }
 
-export async function getOrderByNumber(orderNumber: string): Promise<Order | null> {
-  return orders.get(orderNumber.toUpperCase()) ?? null;
-}
-
 /**
  * Akses pelanggan WAJIB menyertakan token rahasia. Nomor order saja tidak
- * cukup. Pola ini sama dengan RPC track_order di FASE 4.
+ * cukup — RPC hanya mengembalikan data bila keduanya cocok.
  */
 export async function getOrderForCustomer(
   orderNumber: string,
   token: string,
 ): Promise<Order | null> {
-  const order = await getOrderByNumber(orderNumber);
-  if (!order || !token) return null;
-  return order.accessToken === token ? order : null;
+  if (!orderNumber || !token) return null;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_order", {
+    p_order_number: orderNumber.toUpperCase(),
+    p_access_token: token,
+  });
+
+  if (error) {
+    console.error("[orders] get_order:", error.message);
+    return null;
+  }
+  return data ? mapOrder(data as GetOrderRpc) : null;
 }
 
 const ALLOWED_PROOF_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -182,39 +229,21 @@ export const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 
 export type AttachProofResult = { ok: true } | { ok: false; error: string };
 
+// ponytail: upload Storage belum diimplementasikan di 4.4.
+// Upgrade path: FASE 4.5 — unggah ke bucket payment-proofs lalu catat path
+// lewat RPC submit_payment_proof. Sengaja tidak memalsukan sukses.
 export async function attachPaymentProof(
   orderNumber: string,
   token: string,
   file: File,
 ): Promise<AttachProofResult> {
-  const order = await getOrderForCustomer(orderNumber, token);
-  if (!order) return { ok: false, error: "Pesanan tidak ditemukan." };
-
-  if (order.paymentStatus === "PAID") {
-    return { ok: false, error: "Pembayaran pesanan ini sudah lunas." };
+  if (!orderNumber || !token || file.size === 0) {
+    return { ok: false, error: "Data bukti pembayaran tidak lengkap." };
   }
-  if (order.paymentStatus === "WAITING_VERIFICATION") {
-    return { ok: false, error: "Bukti pembayaran sedang diperiksa panitia." };
-  }
-  if (!ALLOWED_PROOF_TYPES.includes(file.type)) {
-    return { ok: false, error: "Format bukti harus JPG, PNG, atau WebP." };
-  }
-  if (file.size === 0) {
-    return { ok: false, error: "File bukti pembayaran kosong." };
-  }
-  if (file.size > MAX_PROOF_BYTES) {
-    return { ok: false, error: "Ukuran bukti maksimal 5 MB." };
-  }
-
-  // Mock: data URL disimpan di memori. FASE 5 mengunggah ke Supabase Storage
-  // dan menyimpan path publiknya (bukan isi file) di kolom payment_proof_url.
-  const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
-  order.paymentProofUrl = `data:${file.type};base64,${base64}`;
-  order.paymentProofUploadedAt = new Date().toISOString();
-  order.paymentStatus = "WAITING_VERIFICATION";
-  order.updatedAt = order.paymentProofUploadedAt;
-
-  return { ok: true };
+  return {
+    ok: false,
+    error: "Unggah bukti pembayaran belum aktif. Coba lagi setelah pembaruan berikutnya.",
+  };
 }
 
 export const PAYMENT_PROOF_TYPES = ALLOWED_PROOF_TYPES;

@@ -38,7 +38,8 @@ export type OrderStatus =
   | "CONFIRMED"
   | "PROCESSING"
   | "COMPLETED"
-  | "CANCELLED";
+  | "CANCELLED"
+  | "EXPIRED";
 
 export type DeliveryMethod = "pickup" | "delivery";
 
@@ -70,6 +71,10 @@ export type Order = {
   paymentProofUrl: string | null;
   paymentProofUploadedAt: string | null;
   adminNote: string | null;
+  /** Batas akhir pembayaran (di-arm ulang 24 jam setelah bukti ditolak). */
+  paymentDueAt: string;
+  /** Non-null = stok sudah dikembalikan; restock kedua mustahil. */
+  stockRestoredAt: string | null;
   createdAt: string;
   updatedAt: string;
   items: OrderItem[];
