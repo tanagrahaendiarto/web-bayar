@@ -157,10 +157,21 @@ export default async function PaymentPage({ params, searchParams }: Props) {
               <p className="text-sm text-muted-foreground">{payment.hint}</p>
               {canUpload && (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Batas pembayaran:{" "}
-                  <span className="font-medium text-ink">
-                    {formatDateTime(order.paymentDueAt)}
-                  </span>
+                  {order.paymentStatus === "REJECTED" ? (
+                    <>
+                      Batas upload ulang bukti:{" "}
+                      <span className="font-medium text-ink">
+                        {formatDateTime(order.paymentDueAt)}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      Batas pembayaran:{" "}
+                      <span className="font-medium text-ink">
+                        {formatDateTime(order.paymentDueAt)}
+                      </span>
+                    </>
+                  )}
                 </p>
               )}
             </div>

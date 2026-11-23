@@ -63,8 +63,11 @@ export const trackOrderSchema = z.object({
     .trim()
     .transform((value) => value.toUpperCase())
     .refine(
-      (value) => /^ORD-\d{8}-[A-Z0-9]{4,6}$/.test(value),
-      "Format nomor pesanan: ORD-YYYYMMDD-XXXX.",
+      // Format persis next_order_number(): ORD-YYYYMMDD + urutan 4 digit
+      // nol-padded (0001…9999). Regex longgar lama (4–6 digit alfanumerik)
+      // membuat input tak valid lolos sampai RPC, lalu jadi pesan generik.
+      (value) => /^ORD-[0-9]{8}-[0-9]{4}$/.test(value),
+      "Format nomor pesanan: ORD-YYYYMMDD-XXXX, tertera setelah checkout.",
     ),
   token: z
     .string()

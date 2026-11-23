@@ -112,7 +112,7 @@ export default async function OrderStatusPage({ params, searchParams }: Props) {
             <p className="mt-1 text-sm text-muted-foreground">{payment.hint}</p>
             {needsPayment && (
               <p className="mt-1 text-xs text-muted-foreground">
-                Batas pembayaran:{" "}
+                {order.paymentStatus === "REJECTED" ? "Batas upload ulang bukti:" : "Batas pembayaran:"}{" "}
                 <span className="font-medium text-ink">
                   {formatDateTime(order.paymentDueAt)}
                 </span>
