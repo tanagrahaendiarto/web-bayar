@@ -149,6 +149,32 @@ export async function getAdminStats(): Promise<AdminStats> {
   };
 }
 
+/**
+ * Signed URL 60 detik (docs §8.3) untuk satu bukti, dibuat dengan sesi admin.
+ * Bucket privat → tidak ada URL publik; signed URL hanya hidup sesaat.
+ * Dipanggil per-bukti dari halaman detail supaya setiap admin membuka panel
+ * bukti selalu dapat URL yang masih valid.
+ *
+ * storage-api down (lokal dev) → galat ditelan, return null; pemanggil
+ * menampilkan path mentah sebagai fallback (cukup untuk audit).
+ */
+export async function getAdminProofUrl(
+  storagePath: string,
+): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage
+    .from("payment-proofs")
+    .createSignedUrl(storagePath, 60);
+
+  if (error || !data?.signedUrl) {
+    // Jangan gagal seluruh halaman detail hanya karena storage-api lokal
+    // sedang down. Path-nya tetap tampil di panel; gambar-nya tidak.
+    if (error) console.error("[admin] signed url:", error.message);
+    return null;
+  }
+  return data.signedUrl;
+}
+
 export async function getAdminOrder(id: string): Promise<AdminOrderDetail | null> {
   const supabase = await createClient();
   const { data: order, error } = await supabase

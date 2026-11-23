@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import type { DeliveryMethod, Order, OrderItem } from "@/types";
 
@@ -126,8 +127,9 @@ function mapOrder(row: GetOrderRpc): Order {
     total: row.total,
     paymentStatus: row.payment_status,
     orderStatus: row.order_status,
-    // URL bertanda tangan baru dibuat di FASE 4.5; path Storage bukan URL
-    // yang bisa dipakai <img>, jadi sengaja null sampai saat itu.
+    // Sengaja tetap null di halaman pelanggan: signed URL berumur 60 detik
+    // dan dibuat per-request, bukan hasil query — hanya admin (yang melihat
+    // bukti dalam sesi login) yang membuatnya lewat getAdminProofUrl.
     paymentProofUrl: null,
     paymentProofUploadedAt: row.latest_proof?.created_at ?? null,
     adminNote: row.admin_note,
@@ -229,21 +231,112 @@ export const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 
 export type AttachProofResult = { ok: true } | { ok: false; error: string };
 
-// ponytail: upload Storage belum diimplementasikan di 4.4.
-// Upgrade path: FASE 4.5 — unggah ke bucket payment-proofs lalu catat path
-// lewat RPC submit_payment_proof. Sengaja tidak memalsukan sukses.
+// MIME → ekstensi nama file di bucket payment-proofs. Ekstensi hanya untuk
+// kecocokan dengan allowed_mime_types bucket; sumber kebenaran tetap MIME.
+const PROOF_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+type SubmitProofCode =
+  | "INVALID_TOKEN"
+  | "INVALID_PATH"
+  | "INVALID_FILE_TYPE"
+  | "INVALID_FILE_SIZE"
+  | "INVALID_STATE";
+
+// Pesan UI per kode galat RPC. RPC sengaja mengembalikan kode, bukan teks
+// Postgres, supaya repository bisa menerjemahkannya tanpa bocor detail.
+const PROOF_ERROR_MESSAGE: Record<SubmitProofCode, string> = {
+  INVALID_TOKEN:
+    "Token pesanan tidak cocok. Buka halaman pembayaran dari tautan yang kamu terima setelah checkout.",
+  INVALID_PATH: "Bukti ini tidak cocok dengan nomor pesanan. Coba unggah ulang.",
+  INVALID_FILE_TYPE: "Format file harus JPG, PNG, atau WebP.",
+  INVALID_FILE_SIZE: "Ukuran file di luar batasan (1–5 MB).",
+  INVALID_STATE:
+    "Status pesanan tidak memungkinkan upload saat ini — sudah diverifikasi, lewat tenggat, atau dibatalkan.",
+};
+
+/**
+ * FASE 4.5 — unggah bukti pembayaran.
+ *
+ * Dua langkah, keduanya harus lolos agar bukti tercatat:
+ *   1. file masuk bucket privat `payment-proofs` lewat API Storage
+ *      (di-guard RLS storage: folder = nomor order + token, nama file = UUID
+ *       acak → tidak bisa di-enumerasi orang lain);
+ *   2. path-nya dicatat di `payment_proofs` lewat RPC `submit_payment_proof`
+ *      yang memvalidasi token, path, MIME, ukuran, dan state order dalam
+ *      satu transaksi Postgres.
+ *
+ * Jika storage-api down (lokal dev) langkah 1 gagal → pesan generik, tanpa
+ * bocor detail. Jika langkah 2 gagal (mis. order sudah EXPIRED di antara
+ * kedua panggilan) file ter-upload namun tidak tercatat: aman karena path
+ * tidak bisa ditebak, dan pengguna tinggal mengulang dengan file baru.
+ */
 export async function attachPaymentProof(
   orderNumber: string,
   token: string,
   file: File,
 ): Promise<AttachProofResult> {
-  if (!orderNumber || !token || file.size === 0) {
+  const normalizedOrder = orderNumber.toUpperCase().trim();
+  const normalizedToken = token.trim();
+
+  if (!normalizedOrder || !normalizedToken || file.size === 0) {
     return { ok: false, error: "Data bukti pembayaran tidak lengkap." };
   }
-  return {
-    ok: false,
-    error: "Unggah bukti pembayaran belum aktif. Coba lagi setelah pembaruan berikutnya.",
-  };
+  if (file.size > MAX_PROOF_BYTES) {
+    return { ok: false, error: "Ukuran file maksimal 5 MB." };
+  }
+  const ext = PROOF_EXT[file.type];
+  if (!ext) {
+    return { ok: false, error: "Format file harus JPG, PNG, atau WebP." };
+  }
+
+  const supabase = await createClient();
+  const storagePath = `${normalizedOrder}/${normalizedToken}/${randomUUID()}.${ext}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from("payment-proofs")
+    .upload(storagePath, file, { contentType: file.type, upsert: false });
+  if (uploadError) {
+    // Jangan terjemahkan teks storage ke UI: detail bisa membocor kebijakan
+    // RLS / topologi server. Pesan tetap generik, detail ke log server.
+    console.error("[orders] upload bukti:", uploadError.message);
+    return {
+      ok: false,
+      error: "Pengunggah bukti sedang bermasalah. Coba lagi sebentar.",
+    };
+  }
+
+  const { data, error: submitError } = await supabase.rpc(
+    "submit_payment_proof",
+    {
+      p_order_number: normalizedOrder,
+      p_access_token: normalizedToken,
+      p_storage_path: storagePath,
+      p_mime_type: file.type,
+      p_size_bytes: file.size,
+    },
+  );
+  if (submitError) {
+    console.error("[orders] submit_payment_proof:", submitError.message);
+    return { ok: false, error: "Gagal mencatat bukti pembayaran. Coba lagi sebentar." };
+  }
+
+  const result = data as { ok?: boolean; code?: SubmitProofCode } | null;
+  if (!result?.ok) {
+    const code = result?.code;
+    return {
+      ok: false,
+      error:
+        code && PROOF_ERROR_MESSAGE[code]
+          ? PROOF_ERROR_MESSAGE[code]
+          : "Bukti pembayaran tidak terkirim. Coba lagi.",
+    };
+  }
+
+  return { ok: true };
 }
 
 export const PAYMENT_PROOF_TYPES = ALLOWED_PROOF_TYPES;

@@ -6,7 +6,7 @@ import { OrderActions } from "@/components/admin/order-actions";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
-import { getAdminOrder } from "@/lib/db/admin";
+import { getAdminOrder, getAdminProofUrl } from "@/lib/db/admin";
 import { orderStatusMeta, paymentStatusMeta } from "@/lib/status";
 import { formatDateTime, formatRupiah } from "@/lib/utils";
 
@@ -35,6 +35,12 @@ export default async function AdminOrderDetailPage({
   await connection();
   const order = await getAdminOrder(id);
   if (!order) notFound();
+
+  // Signed URL berumur 60 detik (docs §8.3): dibuat per-request saat admin
+  // membuka panel. storage-api down → null → path mentah tetap tampil.
+  const proofUrls = await Promise.all(
+    order.proofs.map((proof) => getAdminProofUrl(proof.storagePath)),
+  );
 
   const payment = paymentStatusMeta[order.paymentStatus];
   const status = orderStatusMeta[order.orderStatus];
@@ -176,8 +182,9 @@ export default async function AdminOrderDetailPage({
           </p>
         ) : (
           <ul className="mt-3 space-y-3">
-            {order.proofs.map((proof) => {
+            {order.proofs.map((proof, index) => {
               const meta = proofMeta[proof.status] ?? proofMeta.PENDING;
+              const url = proofUrls[index];
               return (
                 <li key={proof.id} className="rounded-md border border-border p-3 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
@@ -189,11 +196,24 @@ export default async function AdminOrderDetailPage({
                   {proof.rejectionReason && (
                     <p className="mt-2 text-danger">Alasan: {proof.rejectionReason}</p>
                   )}
-                  {/* ponytail: thumbnail butuh signed URL — FASE 4.5. Path saja
-                      sudah cukup untuk audit sampai upload Storage aktif. */}
-                  <p className="mt-2 font-mono text-xs break-all text-muted-foreground">
-                    {proof.storagePath}
-                  </p>
+                  {url ? (
+                    /* eslint-disable-next-line @next/next/no-img-element
+                       Signed URL berumur 60 detik + host dinamis per lingkungan
+                       (lokal 127.0.0.1 vs supabase.co) → next/image perlu
+                       remotePatterns statis yang tak bisa dipegang. */
+                    <img
+                      src={url}
+                      alt={`Bukti pembayaran ${order.orderNumber} (bukti ke-${index + 1})`}
+                      className="mt-3 max-h-48 rounded-sm border border-border object-contain"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    /* storage-api belum bisa membuat signed URL (lokal dev);
+                       path mentah cukup untuk audit sementara. */
+                    <p className="mt-2 font-mono text-xs break-all text-muted-foreground">
+                      {proof.storagePath}
+                    </p>
+                  )}
                 </li>
               );
             })}

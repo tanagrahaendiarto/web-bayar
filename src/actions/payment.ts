@@ -26,8 +26,8 @@ export async function uploadPaymentProof(
     return { status: "error", message: "Ukuran file maksimal 5 MB." };
   }
 
-  // Validasi tipe + kepemilikan token + aturan status dilakukan di repository,
-  // bukan di komponen. FASE 5: file diunggah ke Supabase Storage.
+  // validasi tipe & ukuran sudah dilakukan client (ProofForm) di atas;
+  // repository mengulang pengecekan itu di sisi server sebelum upload.
   const result = await attachPaymentProof(orderNumber, token, proof);
   if (!result.ok) {
     return { status: "error", message: result.error };
