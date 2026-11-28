@@ -1,0 +1,11 @@
+# Normalisasi line ending: simpan LF di repo, checkout sesuai OS.
+* text=auto eol=lf
+
+# Biner — jangan di-normalisasi.
+*.jpeg binary
+*.jpg binary
+*.png binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary

@@ -2,6 +2,9 @@
   "name": "karsa",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -27,6 +30,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "playwright": "^1.65.1",
+    "supabase": "3.4.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

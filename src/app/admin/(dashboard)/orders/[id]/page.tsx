@@ -196,11 +196,11 @@ export default async function AdminOrderDetailPage({
                   {proof.rejectionReason && (
                     <p className="mt-2 text-danger">Alasan: {proof.rejectionReason}</p>
                   )}
+                  {/* Signed URL berumur 60 detik + host dinamis per lingkungan
+                      (lokal 127.0.0.1 vs supabase.co) → next/image perlu
+                      remotePatterns statis yang tak bisa dipegang. */}
                   {url ? (
-                    /* eslint-disable-next-line @next/next/no-img-element
-                       Signed URL berumur 60 detik + host dinamis per lingkungan
-                       (lokal 127.0.0.1 vs supabase.co) → next/image perlu
-                       remotePatterns statis yang tak bisa dipegang. */
+                    /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={url}
                       alt={`Bukti pembayaran ${order.orderNumber} (bukti ke-${index + 1})`}

@@ -38,15 +38,8 @@ const png = Buffer.from(
 const proofPath = join(shots, "bukti.png");
 if (!existsSync(proofPath)) writeFileSync(proofPath, png);
 
-// Pakai Chromium yang sudah ada di mesin ini kalau versi bawaan Playwright
-// belum diunduh; di mesin lain cukup `npx playwright install chromium`.
-const cachedChrome = join(
-  process.env.HOME ?? "",
-  ".cache/ms-playwright/chromium-1234/chrome-linux64/chrome",
-);
-const browser = await chromium.launch(
-  existsSync(cachedChrome) ? { executablePath: cachedChrome } : {},
-);
+// Butuh browser Playwright: `npx playwright install chromium`.
+const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await context.newPage();
 const errors = [];

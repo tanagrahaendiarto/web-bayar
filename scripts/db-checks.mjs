@@ -7,8 +7,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// Windows: "npx" adalah npx.cmd dan Node menolak spawn .cmd tanpa shell.
+const win = process.platform === "win32";
 const run = (cmd, args, opts = {}) =>
-  execFileSync(cmd, args, { cwd: root, encoding: "utf8", ...opts });
+  execFileSync(cmd, args, { cwd: root, encoding: "utf8", shell: win, ...opts });
 const read = (rel) => readFileSync(path.join(root, rel), "utf8");
 
 const status = run("npx", ["supabase", "status", "-o", "env"]);

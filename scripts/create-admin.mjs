@@ -21,6 +21,8 @@ function localEnv() {
   const out = execFileSync("npx", ["supabase", "status", "-o", "env"], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
+    // Windows: "npx" adalah npx.cmd dan Node menolak spawn .cmd tanpa shell.
+    shell: process.platform === "win32",
   });
   const read = (key) => {
     const match = out.match(new RegExp(`^${key}="?([^"\\n]+)"?$`, "m"));
