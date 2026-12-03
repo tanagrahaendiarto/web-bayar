@@ -1,15 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createOrder, type StockIssue } from "@/lib/db/orders";
 import {
   checkoutItemsSchema,
   checkoutSchema,
   toFieldErrors,
 } from "@/lib/validators/order";
+import type { CartItem } from "@/types";
 
-export type CheckoutState = {
+type CheckoutFormState = {
   status: "idle" | "error";
   message?: string;
   fieldErrors?: Record<string, string>;
@@ -34,13 +34,18 @@ export type CheckoutState = {
   };
 };
 
+export type CheckoutState =
+  | CheckoutFormState
+  | {
+      status: "success";
+      paymentHref: string;
+      orderedItems: Pick<CartItem, "productId" | "quantity">[];
+    };
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function submitCheckout(
-  _prev: CheckoutState,
-  formData: FormData,
-): Promise<CheckoutState> {
+export async function submitCheckout(formData: FormData): Promise<CheckoutState> {
   // Key dari form (retry) atau baru (percobaan pertama). Key yang sama
   // membuat `place_order` mengembalikan order lama, bukan membuat order dobel.
   const providedKey = String(formData.get("idempotencyKey") ?? "");
@@ -124,7 +129,9 @@ export async function submitCheckout(
   revalidatePath("/");
   revalidatePath("/produk");
 
-  redirect(
-    `/pembayaran/${result.order.orderNumber}?token=${result.order.accessToken}`,
-  );
+  return {
+    status: "success",
+    paymentHref: `/pembayaran/${result.order.orderNumber}?token=${encodeURIComponent(result.order.accessToken)}`,
+    orderedItems: result.order.items.map(({ productId, quantity }) => ({ productId, quantity })),
+  };
 }

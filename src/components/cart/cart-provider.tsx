@@ -34,9 +34,10 @@ type Snapshot = { items: CartItem[]; hydrated: boolean };
 const SERVER_SNAPSHOT: Snapshot = { items: [], hydrated: false };
 let clientSnapshot: Snapshot = SERVER_SNAPSHOT;
 let loaded = false;
+let storageWriteFailed = false;
 const listeners = new Set<() => void>();
 
-function readStorage(): CartItem[] {
+function readStorage(fallback: CartItem[] = []): CartItem[] {
   try {
     // Migrasi satu kali dari key lama (nama brand sebelumnya).
     if (!window.localStorage.getItem(STORAGE_KEY)) {
@@ -50,7 +51,7 @@ function readStorage(): CartItem[] {
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(isValidItem);
   } catch {
-    return [];
+    return fallback;
   }
 }
 
@@ -105,7 +106,9 @@ function commit(items: CartItem[]) {
   clientSnapshot = { items, hydrated: true };
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    storageWriteFailed = false;
   } catch {
+    storageWriteFailed = true;
     // localStorage penuh/diblokir: keranjang tetap jalan di memori.
   }
   emit();
@@ -119,6 +122,7 @@ type CartContextValue = {
   add: (product: CartInput, quantity?: number) => number;
   setQuantity: (productId: string, quantity: number) => void;
   remove: (productId: string) => void;
+  removeOrderedItems: (orderedItems: Pick<CartItem, "productId" | "quantity">[]) => void;
   clear: () => void;
 };
 
@@ -198,6 +202,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     commit(clientSnapshot.items.filter((item) => item.productId !== productId));
   }, []);
 
+  const removeOrderedItems = useCallback((orderedItems: Pick<CartItem, "productId" | "quantity">[]) => {
+    const quantities = new Map(orderedItems.map((item) => [item.productId, item.quantity]));
+    // Perubahan tab lain bisa tersimpan sebelum event storage diterima.
+    const snapshot = getSnapshot().items;
+    const current = storageWriteFailed ? snapshot : readStorage(snapshot);
+    commit(current.flatMap((item) => {
+      const ordered = quantities.get(item.productId);
+      if (!ordered) return [item];
+      const quantity = item.quantity - ordered;
+      return quantity > 0 ? [{ ...item, quantity }] : [];
+    }));
+  }, []);
+
   const clear = useCallback(() => commit([]), []);
 
   const value = useMemo<CartContextValue>(
@@ -209,9 +226,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       add,
       setQuantity,
       remove,
+      removeOrderedItems,
       clear,
     }),
-    [items, hydrated, add, setQuantity, remove, clear],
+    [items, hydrated, add, setQuantity, remove, removeOrderedItems, clear],
   );
 
   return (

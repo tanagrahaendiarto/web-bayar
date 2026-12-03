@@ -2,6 +2,7 @@
 
 import { ArrowRight, Loader2, ShoppingBag } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { submitCheckout, type CheckoutState } from "@/actions/checkout";
 import { useCart } from "@/components/cart/cart-provider";
@@ -19,8 +20,21 @@ const initialState: CheckoutState = { status: "idle" };
 
 export function CheckoutForm() {
   const t = useStoreCopy();
-  const { items, hydrated, subtotal } = useCart();
-  const [state, formAction, pending] = useActionState(submitCheckout, initialState);
+  const router = useRouter();
+  const { items, hydrated, subtotal, removeOrderedItems } = useCart();
+  const [state, formAction, pending] = useActionState(
+    async (previous: CheckoutState, formData: FormData) => {
+      if (previous.status === "success") return previous;
+
+      const result = await submitCheckout(formData);
+      if (result.status === "success") {
+        removeOrderedItems(result.orderedItems);
+        router.replace(result.paymentHref);
+      }
+      return result;
+    },
+    initialState,
+  );
   const [method, setMethod] = useState<"pickup" | "delivery">("pickup");
   // Key dibuat sekali di browser dan disimpan di input tersembunyi. Semua
   // submit dari halaman ini memakai key yang sama, jadi klik ganda / submit
@@ -29,12 +43,18 @@ export function CheckoutForm() {
   // markup server tetap identik saat hidrasi. `hydrated` ikut jadi dependensi
   // karena form baru benar-benar dirender setelah keranjang selesai dimuat.
   const keyInputRef = useRef<HTMLInputElement>(null);
+  const idempotencyKey = state.status === "success" ? undefined : state.idempotencyKey;
   useEffect(() => {
     const input = keyInputRef.current;
     if (!input) return;
-    if (state.idempotencyKey) input.value = state.idempotencyKey;
+    if (idempotencyKey) input.value = idempotencyKey;
     else if (!input.value) input.value = crypto.randomUUID();
-  }, [state.idempotencyKey, hydrated]);
+  }, [idempotencyKey, hydrated]);
+
+  if (!hydrated || state.status === "success" || (pending && items.length === 0)) {
+    return <Skeleton className="h-96 w-full" />;
+  }
+
   const errors = state.fieldErrors ?? {};
   // Isian terakhir yang dikirim (diisi server setelah submit gagal).
   // Dipakai sebagai defaultValue agar reset form otomatis pasca-gagal
@@ -48,10 +68,6 @@ export function CheckoutForm() {
     customerAddress: "",
     customerNote: "",
   };
-
-  if (!hydrated) {
-    return <Skeleton className="h-96 w-full" />;
-  }
 
   if (items.length === 0) {
     return (
