@@ -1,5 +1,4 @@
-import { ArrowLeft, Info } from "lucide-react";
-import Image from "next/image";
+import { ArrowLeft, Download } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -11,7 +10,6 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/ui/copy-button";
 import { getOrderForCustomer } from "@/lib/db/orders";
-import { siteConfig } from "@/lib/site";
 import { paymentStatusMeta } from "@/lib/status";
 import { formatDateTime, formatRupiah } from "@/lib/utils";
 
@@ -28,7 +26,7 @@ type Props = {
   searchParams: Promise<{ token?: string }>;
 };
 
-export const metadata = { title: "Pembayaran" };
+export const metadata = { title: "Simulasi pembayaran" };
 
 export default async function PaymentPage({ params, searchParams }: Props) {
   await connection();
@@ -62,44 +60,16 @@ export default async function PaymentPage({ params, searchParams }: Props) {
       </header>
 
       <div className="grid gap-4">
-        {/* QRIS: gambar asli panitia, ditampilkan utuh (tanpa crop/resize
-            destruktif) supaya tetap bisa dipindai. */}
         {canUpload && (
           <section className="rounded-lg border border-border bg-surface p-4 sm:p-6">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-border pb-4">
-              <div>
-                <h2 className="text-sm font-medium text-muted-foreground"><StoreText id="payment.total" /></h2>
-                <p className="mt-1 tabular text-2xl font-medium">{formatRupiah(order.total)}</p>
-              </div>
-              <CopyButton value={String(order.total)} labelKey="copy.amount" />
-            </div>
-            <div className="mx-auto w-full max-w-56 overflow-hidden rounded-md border border-border bg-white p-2">
-              <Image
-                src={siteConfig.payment.qrisImageUrl}
-                alt={`QRIS ${siteConfig.name} — TOKO DIDAH`}
-                width={1129}
-                height={1600}
-                unoptimized
-                priority
-                className="h-auto w-full"
-              />
-            </div>
-            <p className="mt-3 text-center text-xs text-muted-foreground">
-              <StoreText id="payment.merchant" vars={{ name: "TOKO DIDAH" }} />
+            <h2 className="text-sm font-medium text-muted-foreground"><StoreText id="payment.total" /></h2>
+            <p className="mt-1 tabular text-2xl font-medium">{formatRupiah(order.total)}</p>
+            <p className="mt-4 border-t border-border pt-4 text-sm text-muted-foreground">
+              <StoreText id="staging.paymentHelp" />
             </p>
-
-            <p className="mt-3 inline-flex items-start gap-1.5 text-xs text-muted-foreground">
-              <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              <StoreText id="payment.amountHint" />
-            </p>
-            <details className="mt-4 border-t border-border pt-4 text-sm">
-              <summary className="cursor-pointer font-medium text-primary"><StoreText id="payment.instructions" /></summary>
-              <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted-foreground">
-                {siteConfig.payment.instructions.map((instruction, index) => (
-                  <li key={instruction}><StoreText id={`payment.instruction.${index}`} /></li>
-                ))}
-              </ol>
-            </details>
+            <a href="/bukti-demo.png" download className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
+              <Download className="size-4" aria-hidden /> <StoreText id="staging.sample" />
+            </a>
           </section>
         )}
 

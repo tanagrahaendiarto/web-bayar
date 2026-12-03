@@ -18,16 +18,6 @@ export const siteConfig = {
     fundraisingTarget: "Rp25.000.000",
   },
 
-  payment: {
-    qrisImageUrl: "/qris.jpeg",
-    instructions: [
-      "Buka aplikasi e-wallet atau mobile banking yang mendukung QRIS.",
-      "Pindai gambar QRIS di halaman ini, lalu masukkan nominal sesuai total pembayaran.",
-      "Simpan struk atau tangkapan layar bukti pembayaran.",
-      "Unggah bukti pembayaran di halaman ini agar panitia dapat memverifikasi.",
-    ],
-  },
-
   delivery: {
     pickup: {
       label: "Ambil di loket acara",
@@ -48,9 +38,9 @@ export const siteConfig = {
         "Tidak. Cukup isi nama dan nomor WhatsApp saat checkout. Nomor pesanan dan tautan status akan muncul setelah pesanan dibuat.",
     },
     {
-      question: "Bagaimana cara membayar?",
+      question: "Bagaimana cara menguji pembayaran?",
       answer:
-        "Pembayaran hanya melalui QRIS statis milik panitia. Setelah membayar, unggah bukti pembayaran di halaman pesanan. Tidak ada pembayaran otomatis.",
+        "Tidak perlu transfer. Unduh bukti contoh dari halaman simulasi pembayaran, lalu unggah file itu untuk diperiksa panitia.",
     },
     {
       question: "Berapa lama verifikasi pembayaran?",

@@ -32,6 +32,7 @@ const splineMono = Spline_Sans_Mono({
 });
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: {
     default: "KARSA — Setiap pembelian punya tujuan",
     template: "%s — KARSA",
