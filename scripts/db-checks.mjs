@@ -32,6 +32,7 @@ if (!psql("postgres", "select 1 from pg_class c join pg_namespace n on n.oid=c.r
   psql("supabase_admin", read("supabase/tests/local-storage-bootstrap.sql"));
 }
 psql("supabase_admin", read("supabase/migrations/0011_storage.sql"));
+psql("supabase_admin", read("supabase/migrations/0013_proof_upload_guards.sql"));
 psql("postgres", read("supabase/tests/fase-4-2.sql"));
 console.log("✓ SQL checks (seed, RLS, grants, RPC, storage)");
 

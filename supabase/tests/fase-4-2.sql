@@ -80,6 +80,14 @@ BEGIN
   SELECT count(*) INTO n FROM pg_policy
    WHERE polrelid='storage.objects'::regclass AND polname LIKE 'proofs_%';
   IF n <> 3 THEN RAISE EXCEPTION 'policy storage harus 3, dapat %', n; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policy
+    WHERE polrelid='storage.objects'::regclass AND polname='proofs_insert_owner'
+      AND pg_get_expr(polwithcheck, polrelid) LIKE '%order_proof_upload_allowed%'
+  ) THEN RAISE EXCEPTION 'policy upload harus memeriksa state dan tenggat'; END IF;
+  IF NOT has_function_privilege('anon','private.order_proof_upload_allowed(text,text)','EXECUTE')
+     OR has_function_privilege('public','private.order_proof_upload_allowed(text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'grant helper upload bukti tidak aman'; END IF;
 
   -- ── Admin tiruan ────────────────────────────────────────────────────────
   INSERT INTO auth.users (id, email) VALUES (v_admin, 'admin@karsa.test') ON CONFLICT (id) DO NOTHING;
@@ -96,6 +104,8 @@ BEGIN
   IF v->>'existing' <> 'false' THEN RAISE EXCEPTION 'order baru ditandai existing'; END IF;
   SELECT * INTO v_order FROM public.orders WHERE order_number=v->>'order_number';
   IF v_order.total <> 190000 THEN RAISE EXCEPTION 'total salah: %', v_order.total; END IF;
+  IF NOT private.order_proof_upload_allowed(v_order.order_number, v_order.access_token) THEN
+    RAISE EXCEPTION 'order baru harus boleh upload bukti'; END IF;
 
   SELECT stock INTO v_stock_before FROM public.products WHERE id=v_pid;
   IF v_stock_before <> 40 THEN RAISE EXCEPTION 'stok tidak berkurang: %', v_stock_before; END IF;
@@ -121,15 +131,42 @@ BEGIN
     RAISE EXCEPTION 'key terpakai saat stok gagal'; END IF;
 
   -- ── Bukti + verifikasi admin ────────────────────────────────────────────
+  UPDATE public.orders SET payment_due_at = now() - interval '1 second'
+    WHERE id=v_order.id;
+  IF private.order_proof_upload_allowed(v_order.order_number, v_order.access_token) THEN
+    RAISE EXCEPTION 'order lewat tenggat tidak boleh upload ke Storage'; END IF;
+  v := public.submit_payment_proof(v_order.order_number, v_order.access_token,
+         v_order.order_number || '/' || v_order.access_token || '/' || gen_random_uuid() || '.jpg',
+         'image/jpeg', 1024);
+  IF v->>'code' IS DISTINCT FROM 'INVALID_STATE' THEN
+    RAISE EXCEPTION 'RPC menerima bukti lewat tenggat: %', v; END IF;
+  IF EXISTS (SELECT 1 FROM public.payment_proofs WHERE order_id=v_order.id)
+     OR EXISTS (SELECT 1 FROM public.orders WHERE id=v_order.id AND payment_status <> 'UNPAID') THEN
+    RAISE EXCEPTION 'RPC lewat tenggat mengubah bukti atau status'; END IF;
+  UPDATE public.orders SET payment_due_at = now() + interval '24 hours'
+    WHERE id=v_order.id;
+
   v := public.submit_payment_proof(v_order.order_number, v_order.access_token,
          v_order.order_number || '/' || v_order.access_token || '/' || gen_random_uuid() || '.jpg',
          'image/jpeg', 1024);
   IF (v->>'ok')::bool IS NOT TRUE THEN RAISE EXCEPTION 'submit proof gagal: %', v; END IF;
   SELECT payment_status INTO v_text FROM public.orders WHERE id=v_order.id;
   IF v_text <> 'WAITING_VERIFICATION' THEN RAISE EXCEPTION 'status proof salah'; END IF;
+  IF private.order_proof_upload_allowed(v_order.order_number, v_order.access_token) THEN
+    RAISE EXCEPTION 'order menunggu verifikasi tidak boleh upload lagi'; END IF;
 
+  v := public.admin_verify_payment(v_order.id, false, 'Bukti tidak terbaca');
+  IF (v->>'ok')::bool IS NOT TRUE THEN RAISE EXCEPTION 'reject gagal: %', v; END IF;
+  IF NOT private.order_proof_upload_allowed(v_order.order_number, v_order.access_token) THEN
+    RAISE EXCEPTION 'order ditolak harus boleh upload ulang'; END IF;
+  v := public.submit_payment_proof(v_order.order_number, v_order.access_token,
+         v_order.order_number || '/' || v_order.access_token || '/' || gen_random_uuid() || '.jpg',
+         'image/jpeg', 1024);
+  IF (v->>'ok')::bool IS NOT TRUE THEN RAISE EXCEPTION 'upload ulang gagal: %', v; END IF;
   v := public.admin_verify_payment(v_order.id, true, NULL);
   IF v->>'order_status' IS DISTINCT FROM 'CONFIRMED' THEN RAISE EXCEPTION 'approve gagal: %', v; END IF;
+  IF private.order_proof_upload_allowed(v_order.order_number, v_order.access_token) THEN
+    RAISE EXCEPTION 'order lunas tidak boleh upload lagi'; END IF;
   SELECT payment_status, order_status INTO v_order.payment_status, v_order.order_status
     FROM public.orders WHERE id=v_order.id;
   IF v_order.payment_status <> 'PAID' OR v_order.order_status <> 'CONFIRMED' THEN
@@ -156,6 +193,8 @@ BEGIN
     FROM public.orders WHERE id=v_order.id;
   IF v_order.order_status <> 'EXPIRED' OR v_order.stock_restored_at IS NULL THEN
     RAISE EXCEPTION 'expire salah'; END IF;
+  IF private.order_proof_upload_allowed(v_order.order_number, v_order.access_token) THEN
+    RAISE EXCEPTION 'order expired tidak boleh upload lagi'; END IF;
   SELECT stock INTO v_stock_after FROM public.products WHERE id=v_pid;
   IF v_stock_after <> 42 THEN RAISE EXCEPTION 'restock expire salah: %', v_stock_after; END IF;
 

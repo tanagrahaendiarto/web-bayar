@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -11,6 +12,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { useStorePrefs } from "@/components/layout/store-preferences";
+import { translate } from "@/lib/store-copy";
 import type { CartItem, Product } from "@/types";
 
 const STORAGE_KEY = "karsa-cart-v1";
@@ -113,7 +116,7 @@ type CartContextValue = {
   hydrated: boolean;
   count: number;
   subtotal: number;
-  add: (product: CartInput, quantity?: number) => void;
+  add: (product: CartInput, quantity?: number) => number;
   setQuantity: (productId: string, quantity: number) => void;
   remove: (productId: string) => void;
   clear: () => void;
@@ -122,6 +125,7 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const { items, hydrated } = useSyncExternalStore(
     subscribe,
     getSnapshot,
@@ -129,7 +133,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   // Toast singkat agar pembeli ngeh barangnya masuk keranjang.
-  const [notice, setNotice] = useState<{ id: number; name: string } | null>(null);
+  const { lang } = useStorePrefs();
+  const [notice, setNotice] = useState<{ addedAt: number; pathname: string } | null>(null);
 
   useEffect(() => {
     if (!notice) return;
@@ -138,11 +143,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [notice]);
 
   const add = useCallback((product: CartInput, quantity = 1) => {
-    if (product.stock <= 0) return;
-    setNotice({ id: Date.now(), name: product.name });
-    const current = clientSnapshot.items;
+    if (product.stock <= 0) return 0;
+    const current = getSnapshot().items;
     const cap = Math.min(product.stock, MAX_QUANTITY);
     const existing = current.find((item) => item.productId === product.id);
+    const added = Math.max(0, Math.min(quantity, cap - (existing?.quantity ?? 0)));
+    if (added > 0) setNotice({ addedAt: Date.now(), pathname });
 
     if (existing) {
       commit(
@@ -157,7 +163,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             : item,
         ),
       );
-      return;
+      return added;
     }
 
     commit([
@@ -172,7 +178,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         quantity: Math.min(quantity, cap),
       },
     ]);
-  }, []);
+    return added;
+  }, [pathname]);
 
   const setQuantity = useCallback((productId: string, quantity: number) => {
     commit(
@@ -210,18 +217,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   return (
     <CartContext.Provider value={value}>
       {children}
-      {notice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="toast-in pointer-events-none fixed inset-x-4 bottom-6 z-50 mx-auto flex max-w-sm items-center gap-2.5 rounded-md bg-primary px-4 py-3 text-sm text-paper shadow-lift sm:right-6 sm:left-auto sm:mx-0"
-        >
-          <Check className="size-4 shrink-0 text-accent" aria-hidden />
-          <span className="truncate">
-            <span className="font-medium">{notice.name}</span> masuk keranjang
-          </span>
-        </div>
-      )}
+      <div role="status">
+        {notice?.pathname === pathname && (
+          <div
+            key={notice.addedAt}
+            className="toast-in pointer-events-none fixed inset-x-4 bottom-6 z-50 mx-auto flex max-w-sm items-center gap-2.5 rounded-md bg-ink px-4 py-3 text-sm text-paper shadow-lift sm:right-6 sm:left-auto sm:mx-0"
+          >
+            <Check className="size-4 shrink-0 text-accent" aria-hidden />
+            <span>{translate(lang, "toast.addedFull")}</span>
+          </div>
+        )}
+      </div>
     </CartContext.Provider>
   );
 }

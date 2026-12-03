@@ -68,8 +68,8 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
       <Result state={cancelState} />
 
       {canVerify && (
-        <section className="rounded-lg border border-border bg-surface p-5">
-          <h2 className="text-base font-semibold">Verifikasi pembayaran</h2>
+        <section className="rounded-lg border border-border bg-surface p-4 sm:p-6">
+          <h2 className="text-xl font-semibold">Verifikasi pembayaran</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Terima bila nominal dan tujuan transfer sesuai. Penolakan wajib beralasan —
             pelanggan mendapat 24 jam untuk mengunggah ulang.
@@ -88,7 +88,7 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
                 rows={2}
                 placeholder="Mis. dana masuk sesuai nominal."
               />
-              <Button type="submit" disabled={verifyPending}>
+              <Button type="submit" variant="brand" disabled={verifyPending}>
                 <Pending pending={verifyPending} label="Terima pembayaran" />
               </Button>
             </form>
@@ -116,8 +116,8 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
       )}
 
       {canAdvance && (
-        <section className="rounded-lg border border-border bg-surface p-5">
-          <h2 className="text-base font-semibold">Proses pesanan</h2>
+        <section className="rounded-lg border border-border bg-surface p-4 sm:p-6">
+          <h2 className="text-xl font-semibold">Proses pesanan</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Status hanya bisa maju satu langkah: dikonfirmasi → diproses → selesai.
           </p>
@@ -128,7 +128,7 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
               name="status"
               value={order.orderStatus === "CONFIRMED" ? "PROCESSING" : "COMPLETED"}
             />
-            <Button type="submit" disabled={statusPending}>
+            <Button type="submit" variant="brand" disabled={statusPending}>
               <Pending
                 pending={statusPending}
                 label={
@@ -143,8 +143,8 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
       )}
 
       {canCancel && (
-        <section className="rounded-lg border border-danger/30 bg-surface p-5">
-          <h2 className="text-base font-semibold">Batalkan pesanan</h2>
+        <section className="rounded-lg border border-danger/30 bg-surface p-4 sm:p-6">
+          <h2 className="text-xl font-semibold">Batalkan pesanan</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Pembatalan mengembalikan stok satu kali. Refund uang (bila sudah lunas)
             diproses manual oleh panitia.

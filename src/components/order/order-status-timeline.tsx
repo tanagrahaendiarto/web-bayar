@@ -1,5 +1,6 @@
 import { Check, Circle, TimerOff, XCircle } from "lucide-react";
-import { orderProgress, orderStatusMeta } from "@/lib/status";
+import { StoreText } from "@/components/layout/store-preferences";
+import { orderProgress } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@/types";
 
@@ -9,7 +10,7 @@ export function OrderStatusTimeline({ status }: { status: OrderStatus }) {
     return (
       <div className="flex items-center gap-3 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
         <XCircle className="size-4 shrink-0" aria-hidden />
-        <p>Pesanan dibatalkan. Hubungi panitia jika ini keliru.</p>
+        <p><StoreText id="order.cancelled" /></p>
       </div>
     );
   }
@@ -19,8 +20,7 @@ export function OrderStatusTimeline({ status }: { status: OrderStatus }) {
       <div className="flex items-center gap-3 rounded-md bg-danger-soft px-4 py-3 text-sm text-danger">
         <TimerOff className="size-4 shrink-0" aria-hidden />
         <p>
-          Pesanan kedaluwarsa karena pembayaran tidak diselesaikan sebelum batas
-          waktu. Silakan buat pesanan baru.
+          <StoreText id="order.expired" />
         </p>
       </div>
     );
@@ -36,13 +36,13 @@ export function OrderStatusTimeline({ status }: { status: OrderStatus }) {
         const isLast = index === orderProgress.length - 1;
 
         return (
-          <li key={step} className="flex flex-1 gap-3 sm:flex-col sm:gap-2">
+          <li key={step} aria-current={active ? "step" : undefined} className="flex flex-1 gap-3 sm:flex-col sm:gap-2">
             <div className="flex flex-col items-center sm:w-full sm:flex-row">
               <span
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
-                  done && "border-success bg-success text-white",
-                  active && "border-primary bg-primary text-white",
+                  done && "border-success bg-success text-on-primary",
+                  active && "border-primary bg-primary text-on-primary",
                   !done && !active && "border-border-strong bg-surface text-muted-foreground",
                 )}
                 aria-hidden
@@ -66,7 +66,7 @@ export function OrderStatusTimeline({ status }: { status: OrderStatus }) {
                   active ? "text-ink" : done ? "text-ink/80" : "text-muted-foreground",
                 )}
               >
-                {orderStatusMeta[step].label}
+                <StoreText id={`orderStatus.${step}`} />
               </p>
             </div>
           </li>

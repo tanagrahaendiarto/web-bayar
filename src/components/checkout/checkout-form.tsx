@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { submitCheckout, type CheckoutState } from "@/actions/checkout";
 import { useCart } from "@/components/cart/cart-provider";
+import { useStoreCopy } from "@/components/layout/store-preferences";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -17,6 +18,7 @@ import { formatRupiah } from "@/lib/utils";
 const initialState: CheckoutState = { status: "idle" };
 
 export function CheckoutForm() {
+  const t = useStoreCopy();
   const { items, hydrated, subtotal } = useCart();
   const [state, formAction, pending] = useActionState(submitCheckout, initialState);
   const [method, setMethod] = useState<"pickup" | "delivery">("pickup");
@@ -55,11 +57,11 @@ export function CheckoutForm() {
     return (
       <EmptyState
         icon={ShoppingBag}
-        title="Tidak ada yang bisa di-checkout"
-        description="Keranjang kosong. Pilih produk terlebih dahulu."
+        title={t("cart.empty")}
+        description={t("cart.emptyHint")}
         action={
           <Link href="/produk" className={buttonStyles("primary", "md")}>
-            Lihat produk
+            {t("catalog.browse")}
           </Link>
         }
       />
@@ -67,7 +69,7 @@ export function CheckoutForm() {
   }
 
   return (
-    <form action={formAction} className="grid items-start gap-6 lg:grid-cols-[1fr_380px]">
+    <form action={formAction} className="grid gap-4">
       <input
         type="hidden"
         name="items"
@@ -83,15 +85,15 @@ export function CheckoutForm() {
         defaultValue={state.idempotencyKey ?? ""}
       />
 
-      <div className="space-y-5">
+      <div className="space-y-4">
         {state.status === "error" && (
-          <Alert tone="danger" title="Pesanan belum bisa dibuat">
-            <p>{state.message}</p>
+          <Alert tone="danger" title={t("checkout.error")}>
+            <p lang="id">{state.message}</p>
             {state.issues && state.issues.length > 0 && (
               <ul className="mt-2 list-disc pl-4">
                 {state.issues.map((issue) => (
                   <li key={issue.productId}>
-                    {issue.name}: tersisa {issue.available}, diminta {issue.requested}
+                    {t("checkout.stockIssue", { name: issue.name, available: issue.available, requested: issue.requested })}
                   </li>
                 ))}
               </ul>
@@ -99,29 +101,29 @@ export function CheckoutForm() {
           </Alert>
         )}
 
-        <section className="rounded-lg border border-border bg-surface p-5 shadow-card">
-          <h2 className="text-base font-semibold">Data pemesan</h2>
+        <section className="rounded-lg border border-border bg-surface p-4 sm:p-6">
+          <h2 className="text-xl font-semibold">{t("checkout.customer")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Tanpa akun. Nomor WhatsApp dipakai panitia untuk menghubungi kamu.
+            {t("checkout.contact")}
           </p>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <Field label="Nama lengkap" htmlFor="customerName" error={errors.customerName} required>
+            <Field label={t("checkout.name")} htmlFor="customerName" error={errors.customerName} required>
               <Input
                 id="customerName"
                 name="customerName"
                 defaultValue={values.customerName}
                 autoComplete="name"
-                placeholder="Nama sesuai identitas"
+                placeholder={t("checkout.namePlaceholder")}
                 aria-invalid={Boolean(errors.customerName)}
                 aria-describedby={errors.customerName ? "customerName-error" : undefined}
                 required
               />
             </Field>
             <Field
-              label="Nomor WhatsApp"
+              label={t("checkout.phone")}
               htmlFor="customerPhone"
-              hint="Contoh: 081234567890"
+              hint={t("checkout.phoneHint")}
               error={errors.customerPhone}
               required
             >
@@ -141,7 +143,7 @@ export function CheckoutForm() {
           </div>
 
           <fieldset className="mt-5">
-            <legend className="text-sm font-medium">Metode pengambilan</legend>
+            <legend className="text-sm font-medium">{t("checkout.method")}</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {(["pickup", "delivery"] as const).map((option) => {
                 const info = siteConfig.delivery[option];
@@ -162,7 +164,7 @@ export function CheckoutForm() {
                       onChange={() => setMethod(option)}
                       className="mt-1 accent-primary"
                     />
-                    <span>
+                    <span lang="id">
                       <span className="block font-medium">{info.label}</span>
                       <span className="block text-xs text-muted-foreground">
                         {info.description}
@@ -177,10 +179,10 @@ export function CheckoutForm() {
           {method === "delivery" && (
             <div className="mt-4">
               <Field
-                label="Alamat pengiriman"
+                label={t("checkout.address")}
                 htmlFor="customerAddress"
                 error={errors.customerAddress}
-                hint="Sertakan gedung/jurusan dan patokan lokasi."
+                hint={t("checkout.addressHint")}
                 required
               >
                 <Textarea
@@ -188,7 +190,6 @@ export function CheckoutForm() {
                   name="customerAddress"
                   defaultValue={values.customerAddress}
                   autoComplete="street-address"
-                  placeholder="Contoh: Gedung B lantai 2, Jurusan Informatika, dekat kantin"
                   aria-invalid={Boolean(errors.customerAddress)}
                   aria-describedby={errors.customerAddress ? "customerAddress-error" : undefined}
                 />
@@ -197,30 +198,29 @@ export function CheckoutForm() {
           )}
 
           <div className="mt-5">
-            <Field label="Catatan pesanan" htmlFor="customerNote" error={errors.customerNote}>
+            <Field label={t("order.note")} htmlFor="customerNote" error={errors.customerNote}>
               <Textarea
                 id="customerNote"
                 name="customerNote"
                 defaultValue={values.customerNote}
-                placeholder="Opsional. Contoh: ukuran kaos L, ambil hari Jumat."
+                placeholder={t("checkout.optional")}
                 aria-invalid={Boolean(errors.customerNote)}
               />
             </Field>
           </div>
         </section>
 
-        <Alert tone="info" title="Pembayaran manual via QRIS">
-          Setelah pesanan dibuat, kamu akan diarahkan ke halaman pembayaran. Bayar
-          dengan QRIS lalu unggah bukti; panitia memverifikasi manual.
+        <Alert tone="info" title={t("payment.title")}>
+          {t("footer.payment")}
         </Alert>
       </div>
 
-      <aside className="rounded-lg border border-border bg-surface p-5 shadow-card lg:sticky lg:top-36">
-        <h2 className="text-base font-semibold">Ringkasan pesanan</h2>
+      <aside className="rounded-lg border border-border bg-surface p-4 sm:p-6">
+        <h2 className="text-xl font-semibold">{t("order.summary")}</h2>
         <ul className="mt-4 space-y-2 text-sm">
           {items.map((item) => (
             <li key={item.productId} className="flex justify-between gap-3">
-              <span className="text-muted-foreground">
+              <span className="min-w-0 wrap-anywhere text-muted-foreground">
                 {item.name} × {item.quantity}
               </span>
               <span className="shrink-0 tabular">{formatRupiah(item.price * item.quantity)}</span>
@@ -234,16 +234,16 @@ export function CheckoutForm() {
         <Button type="submit" size="lg" className="mt-5 w-full" disabled={pending}>
           {pending ? (
             <>
-              <Loader2 className="size-4 animate-spin" aria-hidden /> Membuat pesanan…
+              <Loader2 className="size-4 animate-spin" aria-hidden /> {t("checkout.pending")}
             </>
           ) : (
             <>
-              Buat pesanan <ArrowRight className="size-4" aria-hidden />
+              {t("checkout.submit")} <ArrowRight className="size-4 shrink-0" aria-hidden />
             </>
           )}
         </Button>
         <p className="mt-3 text-xs text-muted-foreground">
-          Total dihitung ulang di server berdasarkan harga katalog dan stok terbaru.
+          {t("checkout.priceHint")}
         </p>
       </aside>
     </form>

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { StoreText } from "@/components/layout/store-preferences";
 import { ProductBuyBox } from "@/components/product/product-buy-box";
 import { ProductGrid } from "@/components/product/product-grid";
 import { SectionHeading } from "@/components/layout/section";
@@ -45,11 +46,11 @@ export default async function ProductDetailPage({ params }: Props) {
     <div className="container-page py-8 md:py-12">
       <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-1 text-sm text-muted-foreground">
         <Link href="/" className="hover:text-ink">
-          Beranda
+          <StoreText id="nav.home" />
         </Link>
         <ChevronRight className="size-3.5" aria-hidden />
         <Link href="/produk" className="hover:text-ink">
-          Produk
+          <StoreText id="nav.produk" />
         </Link>
         <ChevronRight className="size-3.5" aria-hidden />
         <span className="truncate text-ink" aria-current="page">
@@ -58,7 +59,7 @@ export default async function ProductDetailPage({ params }: Props) {
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-border bg-muted shadow-card">
+        <div id="product-image" className="relative aspect-[4/5] overflow-hidden rounded-xl border border-border bg-muted shadow-card">
           <Image
             src={product.imageUrl}
             alt={product.name}
@@ -68,8 +69,8 @@ export default async function ProductDetailPage({ params }: Props) {
             className="object-cover"
           />
           {soldOut && (
-            <span className="absolute inset-0 flex items-center justify-center bg-ink/55 text-base font-semibold text-white">
-              Stok habis
+            <span className="absolute right-4 bottom-4 rounded-full bg-surface px-3 py-1 text-sm font-semibold text-ink">
+              <StoreText id="product.soldOut" />
             </span>
           )}
         </div>
@@ -80,22 +81,22 @@ export default async function ProductDetailPage({ params }: Props) {
               <Badge tone="primary">{product.category.name}</Badge>
             </Link>
             {soldOut ? (
-              <Badge tone="danger">Stok habis</Badge>
+              <Badge tone="danger"><StoreText id="product.soldOut" /></Badge>
             ) : product.stock <= 5 ? (
-              <Badge tone="warning">Sisa {product.stock}</Badge>
+              <Badge tone="warning"><StoreText id="product.lowStock" vars={{ n: product.stock }} /></Badge>
             ) : (
-              <Badge tone="success">Stok {product.stock}</Badge>
+              <Badge tone="success"><StoreText id="product.stock" vars={{ n: product.stock }} /></Badge>
             )}
           </div>
 
           <div>
-            <h1 className="text-3xl font-semibold md:text-4xl">{product.name}</h1>
-            <p className="mt-3 tabular font-[family-name:var(--font-display)] text-2xl font-semibold text-primary">
+            <h1 lang="id" className="text-[28px] font-bold wrap-anywhere md:text-4xl">{product.name}</h1>
+            <p className="mt-3 tabular font-[family-name:var(--font-mono)] text-2xl font-semibold text-ink">
               {formatRupiah(product.price)}
             </p>
           </div>
 
-          <p className="max-w-prose text-sm leading-relaxed text-muted-foreground md:text-base">
+          <p lang="id" className="max-w-prose text-sm leading-relaxed text-muted-foreground md:text-base">
             {product.description}
           </p>
 
@@ -106,28 +107,28 @@ export default async function ProductDetailPage({ params }: Props) {
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div className="rounded-md bg-surface p-3.5">
               <dt className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <MapPin className="size-3.5" aria-hidden /> Pengambilan
+                 <MapPin className="size-3.5" aria-hidden /> <StoreText id="delivery.pickup" />
               </dt>
-              <dd className="mt-1">{siteConfig.delivery.pickup.description}</dd>
+              <dd lang="id" className="mt-1">{siteConfig.delivery.pickup.description}</dd>
             </div>
             <div className="rounded-md bg-surface p-3.5">
               <dt className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <Clock className="size-3.5" aria-hidden /> Pengiriman
+                 <Clock className="size-3.5" aria-hidden /> <StoreText id="delivery.delivery" />
               </dt>
-              <dd className="mt-1">{siteConfig.delivery.delivery.description}</dd>
+              <dd lang="id" className="mt-1">{siteConfig.delivery.delivery.description}</dd>
             </div>
           </dl>
 
           <p className="inline-flex items-center gap-2 text-xs text-muted-foreground">
             <ShieldCheck className="size-4 text-success" aria-hidden />
-            Pembayaran QRIS diverifikasi manual oleh panitia.
+            <StoreText id="footer.payment" />
           </p>
         </div>
       </div>
 
       {related.length > 0 && (
         <section className="mt-16">
-          <SectionHeading title="Produk lain" description="Biasanya dipesan bersama produk ini." />
+          <SectionHeading title={<StoreText id="product.related" />} />
           <ProductGrid products={related} className="lg:grid-cols-4" />
         </section>
       )}

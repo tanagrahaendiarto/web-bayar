@@ -19,7 +19,7 @@ export function Alert({
   className,
 }: {
   tone?: Tone;
-  title?: string;
+  title?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -30,7 +30,7 @@ export function Alert({
       className={cn("flex gap-3 rounded-md px-4 py-3 text-sm", box, className)}
     >
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <div className="flex flex-col gap-0.5">
+      <div className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
         {title && <p className="font-semibold">{title}</p>}
         <div className="[&_a]:font-medium [&_a]:underline">{children}</div>
       </div>

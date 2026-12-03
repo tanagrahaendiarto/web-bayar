@@ -1,6 +1,8 @@
-import { LayoutDashboard, Store } from "lucide-react";
+import { Store } from "lucide-react";
 import Link from "next/link";
 import { LogoutButton } from "@/components/admin/logout-button";
+import { Logo } from "@/components/layout/logo";
+import { ThemeToggle } from "@/components/layout/store-preferences";
 import { requireAdmin } from "@/lib/auth";
 
 export const metadata = {
@@ -16,14 +18,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const admin = await requireAdmin();
 
   return (
-    <div className="min-h-dvh bg-muted/30">
+    <div lang="id" className="min-h-dvh bg-paper">
       <header className="border-b border-border bg-surface">
-        <div className="container-page flex h-16 items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <Link href="/admin" className="flex items-center gap-2 font-semibold">
-              <LayoutDashboard className="size-5 text-primary" aria-hidden />
-              KARSA <span className="text-muted-foreground">Admin</span>
-            </Link>
+        <div className="container-page flex min-h-16 items-center justify-between gap-2 py-2">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-6">
+            <Logo href="/admin" />
+            <span className="hidden rounded-full bg-primary-soft px-2 py-1 text-xs font-medium text-primary sm:inline">Panitia</span>
             <Link
               href="/"
               className="hidden items-center gap-1.5 text-sm text-muted-foreground hover:text-ink sm:flex"
@@ -32,14 +32,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-muted-foreground sm:inline">{admin.name}</span>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            <span className="hidden text-sm text-muted-foreground md:inline">{admin.name}</span>
+            <ThemeToggle langOverride="id" />
             <LogoutButton />
           </div>
         </div>
       </header>
 
-      <main className="container-page py-8">{children}</main>
+      <main className="container-page py-6 md:py-8">{children}</main>
     </div>
   );
 }

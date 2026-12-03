@@ -3,6 +3,7 @@
 import { Loader2, Search } from "lucide-react";
 import { useActionState } from "react";
 import { trackOrder, type TrackState } from "@/actions/track";
+import { useStoreCopy } from "@/components/layout/store-preferences";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/field-controls";
 const initialState: TrackState = { status: "idle" };
 
 export function TrackOrderForm() {
+  const t = useStoreCopy();
   const [state, formAction, pending] = useActionState(trackOrder, initialState);
   const errors = state.fieldErrors ?? {};
   // Isian terakhir dari server; jadi defaultValue supaya form reset
@@ -20,15 +22,15 @@ export function TrackOrderForm() {
   return (
     <form action={formAction} className="space-y-4">
       {state.status === "error" && (
-        <Alert tone="danger" title="Pesanan tidak ditemukan">
-          {state.message}
+        <Alert tone="danger" title={t("track.error")}>
+          <span lang="id">{state.message}</span>
         </Alert>
       )}
 
       <Field
-        label="Nomor pesanan"
+        label={t("order.number")}
         htmlFor="orderNumber"
-        hint="Format ORD-YYYYMMDD-XXXX, tertera di halaman setelah checkout."
+        hint={t("track.numberHint")}
         error={errors.orderNumber}
         required
       >
@@ -45,30 +47,30 @@ export function TrackOrderForm() {
       </Field>
 
       <Field
-        label="Token pesanan"
+        label={t("order.token")}
         htmlFor="token"
-        hint="Rangkaian huruf dan angka di tautan halaman pesananmu. Menjaga data pesanan tetap privat."
+        hint={t("track.tokenHint")}
         error={errors.token}
         required
       >
         <Input
           id="token"
           name="token"
-          placeholder="Tempel token di sini"
+          placeholder={t("track.tokenPlaceholder")}
           autoComplete="off"
           aria-invalid={Boolean(errors.token)}
           required
         />
       </Field>
 
-      <Button type="submit" size="lg" disabled={pending} className="w-full sm:w-auto">
+      <Button type="submit" size="lg" variant="secondary" disabled={pending} className="w-full">
         {pending ? (
           <>
-            <Loader2 className="size-4 animate-spin" aria-hidden /> Mencari…
+            <Loader2 className="size-4 animate-spin" aria-hidden /> {t("track.pending")}
           </>
         ) : (
           <>
-            <Search className="size-4" aria-hidden /> Cek status
+            <Search className="size-4" aria-hidden /> {t("track.title")}
           </>
         )}
       </Button>

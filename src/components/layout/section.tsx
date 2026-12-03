@@ -13,12 +13,12 @@ export function SectionHeading({
   action,
 }: {
   eyebrow?: string;
-  title: string;
-  description?: string;
+  title: ReactNode;
+  description?: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-xl">
         {eyebrow && (
           <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-primary uppercase">

@@ -20,8 +20,9 @@ export default function StyleGuidePage() {
         <p className="text-sm font-medium text-primary">Design system</p>
         <h1 className="mt-2 text-4xl font-semibold md:text-5xl">KARSA</h1>
         <p className="mt-3 max-w-lg text-muted-foreground">
-          Netral hangat sebagai panggung, navy untuk bab gelap, dan amber hanya
-          untuk aksi. Editorial: Fraunces untuk judul, Plus Jakarta Sans untuk teks.
+          Hijau utama untuk kepercayaan, oranye aksi hanya untuk CTA pembelian.
+          Tenang: Merriweather Sans untuk judul, Poppins untuk teks, Spline Sans
+          Mono untuk angka nominal &amp; kode.
         </p>
       </header>
 
@@ -50,11 +51,11 @@ export default function StyleGuidePage() {
         <h2 className="text-xl font-semibold">Tipografi</h2>
         <div className="space-y-2 rounded-lg border border-border bg-surface p-6">
           <p className="font-[family-name:var(--font-display)] text-4xl font-semibold">
-            Editorial & hangat
+            Tenang &amp; teguh
           </p>
           <p className="text-lg">
-            Fraunces untuk judul & angka besar; Plus Jakarta Sans untuk teks.
-            Harga selalu pakai angka rata kolom:{" "}
+            Merriweather Sans untuk judul; Poppins untuk teks. Harga selalu pakai
+            angka rata kolom:{" "}
             <span className="tabular font-semibold">{formatRupiah(125000)}</span>
           </p>
           <p className="text-sm text-muted-foreground">

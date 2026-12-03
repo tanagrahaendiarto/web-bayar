@@ -1,63 +1,133 @@
 @import "tailwindcss";
 
 /*
-  DESIGN SYSTEM — KARSA
+  DESIGN SYSTEM — KARSA ("Calm Checkout")
   ---------------------------------------------------------------
-  Arah visual: editorial hangat. Netral hangat (krem) sebagai panggung
-  dominan, navy dalam untuk seksi gelap & identitas, dan satu amber
-  hangat sebagai warna aksi. Tipografi: Fraunces (display, serif) di
-  atas Plus Jakarta Sans (teks, dibuat di Jakarta).
+  Diterjemahkan dari Stitch `karsa_design_system.md`. Nada tenang,
+  terpercaya, mobile-first. Hijau utama (#176B52) untuk kepercayaan
+  dan verifikasi; oranye aksi (#E9825B) hanya untuk CTA pembelian.
+  Tipografi: Merriweather Sans (judul), Poppins (teks), Spline Sans
+  Mono (angka nominal & kode). Dukungan light/dark lewat atribut
+  `data-theme` di <html> — tanpa animasi dekoratif, tanpa blur.
 
-  Kenapa bukan hijau "charity" atau SaaS biru+ungu: keduanya default.
-  Netral hangat + navy + amber memberi kesan penerbit/editorial yang
-  muda & premium, bukan template e-commerce.
+  Token dibagi dua: nilai mentah di :root / [data-theme="dark"],
+  lalu `@theme inline` memetakan utilitas (text-ink, bg-accent, …)
+  ke `var(--*)` supaya satu set utility mengikuti tema.
 */
 
+/* ── Font & bentuk statis ─────────────────────────────────────── */
 @theme {
-  /* ── Warna (netral hangat dominan + navy + amber) ────────── */
-  --color-ink: #17212f; /* teks utama: navy hampir hitam */
-  --color-paper: #f1f0ea; /* latar halaman: netral hangat */
-  --color-surface: #faf9f6; /* kartu, panel, input */
-  --color-muted: #e7e7e0; /* latar sekunder / hover lembut */
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-merriweather-sans), var(--font-poppins), sans-serif;
+  --font-mono: var(--font-spline-sans-mono), ui-monospace, SFMono-Regular, monospace;
 
-  --color-primary: #111c2b; /* navy dalam: heading, link, seksi gelap */
-  --color-primary-strong: #0b1320; /* hover/pressed */
-  --color-primary-soft: #eaeae2; /* latar chip/ikon lembut */
+  /* Radius: input/tombol 12px, kartu 16px, aksen besar 24px. */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
 
-  --color-accent: #f5a623; /* amber: satu-satunya CTA utama */
-  --color-accent-strong: #e28e0d; /* hover CTA */
-  --color-accent-soft: #fcedcb;
-
-  --color-success: #177e5c;
-  --color-success-soft: #e3f4ec;
-  --color-warning: #a45c07;
-  --color-warning-soft: #fdf0dc;
-  --color-danger: #b42318;
-  --color-danger-soft: #fdeae8;
-
-  --color-border: #dcdcd4;
-  --color-border-strong: #c6c5bc;
-  --color-muted-foreground: #6b7280; /* teks sekunder */
-
-  /* ── Tipografi ────────────────────────────────────────────── */
-  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), var(--font-plus-jakarta), serif;
-
-  /* ── Radius (edisi: siku, tidak bulat berlebihan) ────────── */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-
-  /* ── Bayangan (hampir datar, tint navy) ───────────────────── */
-  --shadow-card: 0 1px 2px rgb(17 28 43 / 0.05);
+  /* Hampir datar: kontras tonal + outline 1px, bukan bayangan tebal. */
+  --shadow-card: 0 1px 2px rgb(23 34 31 / 0.05);
   --shadow-lift:
-    0 2px 6px rgb(17 28 43 / 0.08), 0 14px 32px -14px rgb(17 28 43 / 0.16);
+    0 2px 6px rgb(23 34 31 / 0.08), 0 14px 32px -14px rgb(23 34 31 / 0.16);
+}
+
+/* ── Warna: nilai nyata, terpisah per tema ────────────────────── */
+@theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-on-danger: var(--on-danger);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+}
+
+:root {
+  color-scheme: light;
+
+  --ink: #17221f;
+  --paper: #f8f8f4;
+  --surface: #ffffff;
+  --muted: #f3f4ef;
+  --muted-foreground: #3e4946;
+
+  --primary: #176b52;
+  --primary-strong: #0f5341;
+  --primary-soft: #e7f4ee;
+  --on-primary: #ffffff;
+
+  --accent: #e9825b;
+  --accent-strong: #d9734c;
+  --accent-soft: #ffede7;
+  --on-accent: #17221f;
+
+  --success: #176b52;
+  --success-soft: #e7f4ee;
+  --warning: #9a4523;
+  --warning-soft: #fbe9e2;
+  --danger: #ba1a1a;
+  --danger-soft: #ffdad6;
+  --on-danger: #ffffff;
+
+  --border: #d9e5e0;
+  --border-strong: #6e7a75;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ink: #e7f4ee;
+  --paper: #101817;
+  --surface: #182522;
+  --muted: #131e1b;
+  --muted-foreground: #a2aea9;
+
+  --primary: #89d6b7;
+  --primary-strong: #a6e4c8;
+  --primary-soft: #00513c;
+  --on-primary: #002116;
+
+  --accent: #e9825b;
+  --accent-strong: #f0936f;
+  --accent-soft: #5b1b00;
+  --on-accent: #17221f;
+
+  --success: #89d6b7;
+  --success-soft: #003829;
+  --warning: #ffb59b;
+  --warning-soft: #5d2a14;
+  --danger: #ffb4ab;
+  --danger-soft: #690005;
+  --on-danger: #410002;
+
+  --border: #29332e;
+  --border-strong: #6e7a75;
 }
 
 @layer base {
   * {
-    border-color: var(--color-border);
+    border-color: var(--border);
   }
 
   html {
@@ -66,10 +136,9 @@
   }
 
   body {
-    background-color: var(--color-paper);
-    color: var(--color-ink);
+    background-color: var(--paper);
+    color: var(--ink);
     font-family: var(--font-sans);
-    /* Plus Jakarta Sans punya x-height besar: 1.6 lebih nyaman */
     line-height: 1.6;
   }
 
@@ -88,8 +157,15 @@
     text-wrap: pretty;
   }
 
-  /* Angka harga rata kolom: 1.240 dan 98.000 sejajar */
+  code,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+  }
+
+  /* Angka harga rata kolom: 1.240 dan 98.000 sejajar. */
   .tabular {
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 
@@ -110,11 +186,15 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .toast-in {
+      animation: none;
+    }
+
     *,
     *::before,
     *::after {
@@ -129,11 +209,21 @@
   width: 100%;
   margin-inline: auto;
   max-width: 76rem; /* 1216px */
-  padding-inline: 1rem;
+  padding-inline: 1.25rem;
   @media (width >= 40rem) {
     padding-inline: 1.5rem;
   }
   @media (width >= 64rem) {
     padding-inline: 2rem;
+  }
+}
+
+@utility checkout-page {
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: 2rem 1.25rem 0;
+  @media (width >= 40rem) {
+    padding-top: 2.5rem;
   }
 }

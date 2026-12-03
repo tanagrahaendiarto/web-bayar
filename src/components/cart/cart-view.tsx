@@ -4,6 +4,7 @@ import { ArrowRight, ShoppingBag, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/components/cart/cart-provider";
+import { useStoreCopy } from "@/components/layout/store-preferences";
 import { QuantityStepper } from "@/components/product/quantity-stepper";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatRupiah } from "@/lib/utils";
 
 export function CartView() {
+  const t = useStoreCopy();
   const { items, hydrated, count, subtotal, setQuantity, remove, clear } = useCart();
 
   if (!hydrated) {
@@ -37,11 +39,11 @@ export function CartView() {
     return (
       <EmptyState
         icon={ShoppingBag}
-        title="Keranjang masih kosong"
-        description="Pilih kaos, totebag, atau camilan di katalog. Keranjang tersimpan otomatis di perangkat ini."
+        title={t("cart.empty")}
+        description={t("cart.emptyHint")}
         action={
           <Link href="/produk" className={buttonStyles("primary", "md")}>
-            Lihat produk <ArrowRight className="size-4" aria-hidden />
+            {t("catalog.browse")} <ArrowRight className="size-4" aria-hidden />
           </Link>
         }
       />
@@ -54,11 +56,11 @@ export function CartView() {
         {items.map((item) => (
           <li
             key={item.productId}
-            className="flex gap-4 rounded-lg border border-border bg-surface p-4 shadow-card"
+            className="flex gap-3 rounded-lg border border-border bg-surface p-3 sm:gap-4 sm:p-4"
           >
             <Link
               href={`/produk/${item.slug}`}
-              className="relative size-24 shrink-0 overflow-hidden rounded-md bg-muted"
+              className="relative size-16 shrink-0 overflow-hidden rounded-md bg-muted sm:size-24"
             >
               <Image
                 src={item.imageUrl}
@@ -86,7 +88,7 @@ export function CartView() {
                   type="button"
                   onClick={() => remove(item.productId)}
                   className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger"
-                  aria-label={`Hapus ${item.name} dari keranjang`}
+                  aria-label={t("cart.remove", { name: item.name })}
                 >
                   <Trash2 className="size-4" aria-hidden />
                 </button>
@@ -104,27 +106,27 @@ export function CartView() {
                 </span>
               </div>
               {item.quantity >= item.stock && (
-                <p className="text-xs text-warning">Mencapai batas stok tersedia ({item.stock}).</p>
+                <p className="text-xs text-warning">{t("cart.stockLimit", { n: item.stock })}</p>
               )}
             </div>
           </li>
         ))}
 
-        <li className="flex justify-between pt-1">
+        <li className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <Button variant="ghost" size="sm" onClick={clear}>
-            Kosongkan keranjang
+            {t("cart.clear")}
           </Button>
           <Link href="/produk" className="text-sm font-medium text-primary hover:underline">
-            + Tambah produk lain
+            {t("cart.more")}
           </Link>
         </li>
       </ul>
 
       <aside className="rounded-lg border border-border bg-surface p-5 shadow-card lg:sticky lg:top-36">
-        <h2 className="text-base font-semibold">Ringkasan</h2>
+        <h2 className="text-xl font-semibold">{t("order.summary")}</h2>
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between">
-            <dt className="text-muted-foreground">Jumlah barang</dt>
+            <dt className="text-muted-foreground">{t("cart.count")}</dt>
             <dd className="tabular">{count}</dd>
           </div>
           <div className="flex justify-between">
@@ -140,10 +142,10 @@ export function CartView() {
           href="/checkout"
           className={buttonStyles("primary", "lg", "mt-5 w-full")}
         >
-          Lanjut ke checkout <ArrowRight className="size-4" aria-hidden />
+          {t("cart.checkout")} <ArrowRight className="size-4" aria-hidden />
         </Link>
         <p className="mt-3 text-xs text-muted-foreground">
-          Tidak perlu akun. Harga dan total dihitung ulang di server saat pesanan dibuat.
+          {t("checkout.priceHint")}
         </p>
       </aside>
     </div>

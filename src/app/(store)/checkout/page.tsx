@@ -1,16 +1,15 @@
 import { CheckoutForm } from "@/components/checkout/checkout-form";
+import { StoreText } from "@/components/layout/store-preferences";
 
 export const metadata = { title: "Checkout" };
 
 export default function CheckoutPage() {
   return (
-    <div className="container-page py-10 md:py-14">
-      <header className="mb-8">
-        <p className="text-sm font-medium text-primary">Checkout</p>
-        <h1 className="mt-2 text-3xl font-semibold md:text-4xl">Selesaikan pesanan</h1>
+    <div className="checkout-page">
+      <header className="mb-6">
+        <h1 className="text-[28px] font-bold md:text-4xl"><StoreText id="checkout.title" /></h1>
         <p className="mt-2 max-w-xl text-muted-foreground">
-          Isi data penerima. Setelah pesanan dibuat, kamu akan mendapat nomor pesanan
-          dan diarahkan ke halaman pembayaran QRIS.
+          <StoreText id="checkout.intro" />
         </p>
       </header>
       <CheckoutForm />

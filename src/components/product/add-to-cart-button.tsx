@@ -3,6 +3,8 @@
 import { Check, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/components/cart/cart-provider";
+import { useStoreCopy } from "@/components/layout/store-preferences";
+import { flyToCart } from "@/components/product/product-to-cart";
 import { Button, type ButtonSize } from "@/components/ui/button";
 import type { Product } from "@/types";
 
@@ -19,12 +21,15 @@ export function AddToCartButton({
   product,
   size = "sm",
   quantity = 1,
-  label = "Tambah",
+  label,
   className,
 }: Props) {
-  const { add } = useCart();
+  const { add, items } = useCart();
+  const t = useStoreCopy();
+  const atLimit = (items.find((item) => item.productId === product.id)?.quantity ?? 0) >= Math.min(99, product.stock);
   const [added, setAdded] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     return () => {
@@ -35,31 +40,38 @@ export function AddToCartButton({
   if (product.stock <= 0) {
     return (
       <Button size={size} variant="secondary" disabled className={className}>
-        Habis
+        {t("product.soldOut")}
       </Button>
     );
   }
 
   return (
     <Button
+      ref={buttonRef}
       size={size}
       variant={added ? "secondary" : "primary"}
       className={className}
+      aria-disabled={atLimit}
       onClick={() => {
-        add(product, quantity);
+        if (atLimit || !add(product, quantity)) return;
         setAdded(true);
+        // Sumber animasi: thumbnail kartu; jatuh ke tombol bila tidak ada.
+        const source =
+          buttonRef.current?.closest("article")?.querySelector("[data-product-thumb]") ??
+          buttonRef.current;
+        flyToCart(source, product.imageUrl);
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => setAdded(false), 1600);
       }}
-      aria-label={added ? `${product.name} ditambahkan ke keranjang` : `Tambah ${product.name} ke keranjang`}
+      aria-label={t(atLimit ? "product.limit" : added ? "product.addedAria" : "product.addAria", { name: product.name })}
     >
       {added ? (
         <>
-          <Check className="size-4" aria-hidden /> Masuk keranjang
+          <Check className="size-4 shrink-0" aria-hidden /> {label ?? t("product.add")}
         </>
       ) : (
         <>
-          <Plus className="size-4" aria-hidden /> {label}
+          <Plus className="size-4 shrink-0" aria-hidden /> {label ?? t("product.add")}
         </>
       )}
     </Button>

@@ -1,57 +1,67 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { AddToCartButton } from "@/components/product/add-to-cart-button";
+import { useStorePrefs } from "@/components/layout/store-preferences";
+import { translate } from "@/lib/store-copy";
 import { formatRupiah } from "@/lib/utils";
 import type { ProductWithCategory } from "@/types";
 
 export function ProductCard({ product }: { product: ProductWithCategory }) {
+  const { lang } = useStorePrefs();
+  const t = (key: string, vars?: Record<string, string | number>) =>
+    translate(lang, key, vars);
   const soldOut = product.stock <= 0;
   const lowStock = !soldOut && product.stock <= 5;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-card transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors duration-120 hover:border-border-strong">
       <Link
         href={`/produk/${product.slug}`}
-        className="relative block aspect-[4/5] overflow-hidden bg-muted"
+        className="relative block aspect-square overflow-hidden bg-muted"
         tabIndex={-1}
         aria-hidden
+        data-product-thumb
       >
         <Image
           src={product.imageUrl}
           alt=""
           fill
-          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-          className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          sizes="(min-width: 1024px) 25vw, 50vw"
+          className="object-cover"
         />
         {soldOut && (
-          <span className="absolute inset-0 flex items-center justify-center bg-ink/55 text-sm font-semibold text-white">
-            Stok habis
+          <span className="absolute right-2 bottom-2 rounded-full bg-surface px-2 py-1 text-xs font-semibold text-ink">
+            {t("product.soldOut")}
           </span>
         )}
         {lowStock && (
           <span className="absolute top-2.5 left-2.5 rounded-full bg-warning-soft px-2.5 py-1 text-[11px] font-semibold text-warning">
-            Sisa {product.stock}
+            {t("product.lowStock", { n: product.stock })}
           </span>
         )}
       </Link>
 
-      <div className="flex flex-1 flex-col gap-1 p-4">
-        <p className="text-xs font-medium text-muted-foreground">{product.category.name}</p>
-        <h3 className="text-sm leading-snug font-medium">
-          <Link href={`/produk/${product.slug}`} className="hover:text-primary">
+      <div className="flex flex-1 flex-col gap-1 p-2 sm:p-4">
+        <p lang="id" className="text-xs font-medium wrap-anywhere text-muted-foreground">{product.category.name}</p>
+        <h2 lang="id" className="text-sm leading-snug font-medium wrap-anywhere">
+          <Link href={`/produk/${product.slug}`} className="hover:text-primary focus-visible:underline">
             {/* stretch link: seluruh kartu bisa diklik tanpa menutupi tombol */}
             <span className="absolute inset-0" aria-hidden />
             {product.name}
           </Link>
-        </h3>
+        </h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          {soldOut ? "Tidak tersedia" : `Stok ${product.stock}`}
+          {soldOut ? t("product.unavailable") : t("product.stock", { n: product.stock })}
         </p>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-          <span className="tabular text-sm font-semibold">{formatRupiah(product.price)}</span>
+        <div className="mt-auto grid gap-2 pt-2 xl:flex xl:flex-wrap xl:items-center xl:justify-between">
+          <span className="tabular font-[family-name:var(--font-mono)] text-sm font-semibold">
+            {formatRupiah(product.price)}
+          </span>
           <div className="relative z-10">
-            <AddToCartButton product={product} />
+            <AddToCartButton product={product} className="h-11 w-full px-2 xl:w-auto" />
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Minus, Plus } from "lucide-react";
+import { useStoreCopy } from "@/components/layout/store-preferences";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -20,8 +21,9 @@ export function QuantityStepper({
   max,
   disabled,
   size = "md",
-  label = "Jumlah",
+  label,
 }: Props) {
+  const t = useStoreCopy();
   const button =
     "inline-flex items-center justify-center text-ink transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40";
   const box = size === "sm" ? "size-9" : "size-11";
@@ -29,7 +31,7 @@ export function QuantityStepper({
   return (
     <div
       role="group"
-      aria-label={label}
+      aria-label={label ?? t("quantity.label")}
       className="inline-flex items-center overflow-hidden rounded-md border border-border-strong bg-surface"
     >
       <button
@@ -37,7 +39,7 @@ export function QuantityStepper({
         className={cn(button, box)}
         onClick={() => onChange(Math.max(min, value - 1))}
         disabled={disabled || value <= min}
-        aria-label="Kurangi jumlah"
+        aria-label={t("quantity.less")}
       >
         <Minus className="size-4" aria-hidden />
       </button>
@@ -52,7 +54,7 @@ export function QuantityStepper({
         className={cn(button, box)}
         onClick={() => onChange(Math.min(max, value + 1))}
         disabled={disabled || value >= max}
-        aria-label="Tambah jumlah"
+        aria-label={t("quantity.more")}
       >
         <Plus className="size-4" aria-hidden />
       </button>

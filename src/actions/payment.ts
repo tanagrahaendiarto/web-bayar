@@ -1,36 +1,87 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { attachPaymentProof, MAX_PROOF_BYTES } from "@/lib/db/orders";
+import {
+  MAX_PROOF_BYTES,
+  PAYMENT_PROOF_TYPES,
+  recordPaymentProof,
+} from "@/lib/db/orders";
 
 export type ProofState = {
   status: "idle" | "error" | "success";
   message?: string;
 };
 
+export type ProofMetadata = {
+  orderNumber: string;
+  token: string;
+  storagePath: string;
+  mimeType: string;
+  sizeBytes: number;
+};
+
+const MIME_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+const PROOF_LEAF =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
+
+function fail(message: string): ProofState {
+  return { status: "error", message };
+}
+
 export async function uploadPaymentProof(
   _prev: ProofState,
-  formData: FormData,
+  metadata: ProofMetadata,
 ): Promise<ProofState> {
-  const orderNumber = String(formData.get("orderNumber") ?? "").toUpperCase();
-  const token = String(formData.get("token") ?? "");
-  const proof = formData.get("proof");
-
-  if (!orderNumber || !token) {
-    return { status: "error", message: "Sesi pesanan tidak valid. Buka ulang dari halaman pesanan." };
-  }
-  if (!(proof instanceof File) || proof.size === 0) {
-    return { status: "error", message: "Pilih file bukti pembayaran terlebih dahulu." };
-  }
-  if (proof.size > MAX_PROOF_BYTES) {
-    return { status: "error", message: "Ukuran file maksimal 5 MB." };
+  // Tipe hanya jaminan compile-time. Request bisa membawa bentuk apa pun.
+  if (!metadata || typeof metadata !== "object") {
+    return fail("Data bukti pembayaran tidak lengkap.");
   }
 
-  // validasi tipe & ukuran sudah dilakukan client (ProofForm) di atas;
-  // repository mengulang pengecekan itu di sisi server sebelum upload.
-  const result = await attachPaymentProof(orderNumber, token, proof);
+  const orderNumber =
+    typeof metadata.orderNumber === "string"
+      ? metadata.orderNumber.toUpperCase()
+      : "";
+  const token = typeof metadata.token === "string" ? metadata.token : "";
+  const storagePath =
+    typeof metadata.storagePath === "string" ? metadata.storagePath : "";
+  const mimeType = typeof metadata.mimeType === "string" ? metadata.mimeType : "";
+  const sizeBytes = metadata.sizeBytes;
+
+  if (!orderNumber || !token || !storagePath || !mimeType) {
+    return fail("Sesi pesanan tidak valid. Buka ulang dari halaman pesanan.");
+  }
+  if (!PAYMENT_PROOF_TYPES.includes(mimeType)) {
+    return fail("Format file harus JPG, PNG, atau WebP.");
+  }
+  if (
+    !Number.isInteger(sizeBytes) ||
+    sizeBytes < 1 ||
+    sizeBytes > MAX_PROOF_BYTES
+  ) {
+    return fail("Ukuran file maksimal 5 MB.");
+  }
+
+  const prefix = `${orderNumber}/${token}/`;
+  const leaf = storagePath.startsWith(prefix)
+    ? storagePath.slice(prefix.length)
+    : "";
+  if (!PROOF_LEAF.test(leaf) || MIME_EXT[mimeType] !== leaf.split(".").pop()) {
+    return fail("Path bukti tidak valid. Coba unggah ulang.");
+  }
+
+  const result = await recordPaymentProof({
+    orderNumber,
+    token,
+    storagePath,
+    mimeType,
+    sizeBytes,
+  });
   if (!result.ok) {
-    return { status: "error", message: result.error };
+    return fail(result.error);
   }
 
   revalidatePath(`/pembayaran/${orderNumber}`);

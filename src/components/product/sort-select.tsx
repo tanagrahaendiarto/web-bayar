@@ -1,14 +1,16 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { useStorePrefs } from "@/components/layout/store-preferences";
 import { Select } from "@/components/ui/field-controls";
+import { translate } from "@/lib/store-copy";
 import type { ProductSort } from "@/lib/db/catalog";
 
-const options: { value: ProductSort; label: string }[] = [
-  { value: "featured", label: "Paling populer" },
-  { value: "newest", label: "Terbaru" },
-  { value: "price-asc", label: "Harga terendah" },
-  { value: "price-desc", label: "Harga tertinggi" },
+const optionKeys: { value: ProductSort; key: string }[] = [
+  { value: "featured", key: "catalog.sort.featured" },
+  { value: "newest", key: "catalog.sort.newest" },
+  { value: "price-asc", key: "catalog.sort.priceAsc" },
+  { value: "price-desc", key: "catalog.sort.priceDesc" },
 ];
 
 /** Filter yang sedang aktif ikut dibawa saat urutan diubah. */
@@ -21,13 +23,14 @@ export function SortSelect({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { lang } = useStorePrefs();
 
   return (
     <label className="flex items-center gap-2 text-sm text-muted-foreground">
-      <span className="whitespace-nowrap">Urutkan</span>
+      <span className="whitespace-nowrap">{translate(lang, "catalog.sort.label")}</span>
       <Select
         value={value}
-        aria-label="Urutkan produk"
+        aria-label={translate(lang, "catalog.sort.label")}
         className="h-9 w-44 text-ink"
         onChange={(event) => {
           const params = new URLSearchParams();
@@ -37,9 +40,9 @@ export function SortSelect({
           router.push(`${pathname}?${params.toString()}`);
         }}
       >
-        {options.map((option) => (
+        {optionKeys.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {translate(lang, option.key)}
           </option>
         ))}
       </Select>

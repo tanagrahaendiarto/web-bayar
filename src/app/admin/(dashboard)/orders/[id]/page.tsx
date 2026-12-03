@@ -55,12 +55,12 @@ export default async function AdminOrderDetailPage({
         <ArrowLeft className="size-4" aria-hidden /> Semua pesanan
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-6">
+        <div className="min-w-0">
+          <h1 className="font-mono text-2xl font-medium wrap-anywhere md:text-3xl">
             {order.orderNumber}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground sm:text-sm">
             Dibuat {formatDateTime(order.createdAt)} · diperbarui{" "}
             {formatDateTime(order.updatedAt)}
           </p>
@@ -70,8 +70,11 @@ export default async function AdminOrderDetailPage({
             {order.stockRestoredAt && <Badge tone="neutral">Stok dikembalikan</Badge>}
           </div>
         </div>
-        <p className="text-2xl font-semibold tabular-nums">{formatRupiah(order.total)}</p>
-      </div>
+        <dl>
+          <dt className="text-xs text-muted-foreground">Total pesanan</dt>
+          <dd className="tabular text-xl font-medium">{formatRupiah(order.total)}</dd>
+        </dl>
+      </header>
 
       {order.adminNote && (
         <Alert tone="warning" title="Catatan admin terakhir">
@@ -80,17 +83,17 @@ export default async function AdminOrderDetailPage({
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-lg border border-border bg-surface p-5">
-          <h2 className="text-base font-semibold">Pelanggan</h2>
+        <section className="rounded-lg border border-border bg-surface p-4 sm:p-6">
+          <h2 className="text-xl font-semibold">Pelanggan</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <div>
               <dt className="text-muted-foreground">Nama</dt>
-              <dd className="font-medium">{order.customerName}</dd>
+              <dd className="font-medium wrap-anywhere">{order.customerName}</dd>
             </div>
             <div>
               <dt className="text-muted-foreground">WhatsApp</dt>
-              <dd className="flex items-center gap-2">
-                <span className="font-medium">{order.customerPhone}</span>
+              <dd className="flex flex-wrap items-center gap-2">
+                <span className="tabular font-medium">{order.customerPhone}</span>
                 <a
                   href={waHref(order.customerPhone)}
                   target="_blank"
@@ -106,56 +109,60 @@ export default async function AdminOrderDetailPage({
               <dd className="font-medium">
                 {order.deliveryMethod === "pickup" ? "Ambil di lokasi" : "Dikirim"}
               </dd>
-              {order.customerAddress && <dd className="mt-1">{order.customerAddress}</dd>}
+              {order.customerAddress && <dd className="mt-1 wrap-anywhere">{order.customerAddress}</dd>}
             </div>
             {order.customerNote && (
               <div>
                 <dt className="text-muted-foreground">Catatan pelanggan</dt>
-                <dd>{order.customerNote}</dd>
+                <dd className="wrap-anywhere">{order.customerNote}</dd>
               </div>
             )}
           </dl>
         </section>
 
-        <section className="rounded-lg border border-border bg-surface p-5">
-          <h2 className="text-base font-semibold">Pembayaran</h2>
-          <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between gap-4">
+        <section className="rounded-lg border border-border bg-surface p-4 sm:p-6">
+          <h2 className="text-xl font-semibold">Pembayaran</h2>
+          <dl className="mt-3 divide-y divide-border text-sm">
+            <div className="flex flex-wrap justify-between gap-x-4 py-2">
               <dt className="text-muted-foreground">Batas pembayaran</dt>
-              <dd className="font-medium">{formatDateTime(order.paymentDueAt)}</dd>
+              <dd className="tabular font-medium">{formatDateTime(order.paymentDueAt)}</dd>
             </div>
-            <div className="flex justify-between gap-4">
+            <div className="flex flex-wrap justify-between gap-x-4 py-2">
               <dt className="text-muted-foreground">Diverifikasi</dt>
-              <dd>{order.verifiedAt ? formatDateTime(order.verifiedAt) : "—"}</dd>
+              <dd className="tabular">{order.verifiedAt ? formatDateTime(order.verifiedAt) : "—"}</dd>
             </div>
-            <div className="flex justify-between gap-4">
+            <div className="flex flex-wrap justify-between gap-x-4 py-2">
               <dt className="text-muted-foreground">Bukti terakhir</dt>
-              <dd>{oldestProof ? formatDateTime(oldestProof.createdAt) : "Belum ada"}</dd>
+              <dd className="tabular">{oldestProof ? formatDateTime(oldestProof.createdAt) : "Belum ada"}</dd>
             </div>
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">{payment.hint}</p>
         </section>
       </div>
 
-      <section className="overflow-x-auto rounded-lg border border-border bg-surface">
-        <table className="w-full min-w-[560px] text-left text-sm">
-          <thead className="border-b border-border bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground">
+      <section className="rounded-lg border border-border bg-surface">
+        <h2 id="admin-items" className="px-3 pt-4 pb-3 text-xl font-semibold sm:px-6">Rincian produk</h2>
+        <table aria-labelledby="admin-items" className="w-full text-left text-sm">
+          <thead className="border-y border-border bg-muted/60 text-xs text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 font-medium">Produk</th>
-              <th className="px-4 py-3 font-medium">Harga</th>
-              <th className="px-4 py-3 font-medium">Qty</th>
-              <th className="px-4 py-3 text-right font-medium">Subtotal</th>
+              <th scope="col" className="px-3 py-3 font-medium sm:px-6">Produk</th>
+              <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">Harga</th>
+              <th scope="col" className="px-2 py-3 font-medium sm:px-4">Jumlah</th>
+              <th scope="col" className="px-3 py-3 text-right font-medium sm:px-6">Subtotal</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {order.items.map((item) => (
               <tr key={item.id}>
-                <td className="px-4 py-3">{item.productName}</td>
-                <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                <td className="px-3 py-3 wrap-anywhere sm:px-6">
+                  {item.productName}
+                  <p className="tabular text-xs text-muted-foreground sm:hidden">{formatRupiah(item.productPrice)}</p>
+                </td>
+                <td className="hidden px-4 py-3 tabular whitespace-nowrap sm:table-cell">
                   {formatRupiah(item.productPrice)}
                 </td>
-                <td className="px-4 py-3 tabular-nums">{item.quantity}</td>
-                <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                <td className="px-2 py-3 tabular sm:px-4">{item.quantity}</td>
+                <td className="px-3 py-3 text-right tabular whitespace-nowrap sm:px-6">
                   {formatRupiah(item.subtotal)}
                 </td>
               </tr>
@@ -163,10 +170,12 @@ export default async function AdminOrderDetailPage({
           </tbody>
           <tfoot className="border-t border-border">
             <tr>
-              <td colSpan={3} className="px-4 py-3 text-right text-muted-foreground">
+              <td className="px-3 py-3 text-muted-foreground sm:px-6">
                 Total
               </td>
-              <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">
+              <td className="hidden sm:table-cell" />
+              <td />
+              <td className="px-3 py-3 text-right tabular font-medium whitespace-nowrap sm:px-6">
                 {formatRupiah(order.total)}
               </td>
             </tr>
@@ -174,8 +183,8 @@ export default async function AdminOrderDetailPage({
         </table>
       </section>
 
-      <section className="rounded-lg border border-border bg-surface p-5">
-        <h2 className="text-base font-semibold">Riwayat bukti pembayaran</h2>
+      <section className="rounded-lg border border-border bg-surface p-4 sm:p-6">
+        <h2 className="text-xl font-semibold">Riwayat bukti pembayaran</h2>
         {order.proofs.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">
             Pelanggan belum mengunggah bukti.
@@ -194,19 +203,21 @@ export default async function AdminOrderDetailPage({
                     </span>
                   </div>
                   {proof.rejectionReason && (
-                    <p className="mt-2 text-danger">Alasan: {proof.rejectionReason}</p>
+                    <p className="mt-2 wrap-anywhere text-danger">Alasan: {proof.rejectionReason}</p>
                   )}
                   {/* Signed URL berumur 60 detik + host dinamis per lingkungan
                       (lokal 127.0.0.1 vs supabase.co) → next/image perlu
                       remotePatterns statis yang tak bisa dipegang. */}
                   {url ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={url}
-                      alt={`Bukti pembayaran ${order.orderNumber} (bukti ke-${index + 1})`}
-                      className="mt-3 max-h-48 rounded-sm border border-border object-contain"
-                      referrerPolicy="no-referrer"
-                    />
+                    <a href={url} target="_blank" rel="noreferrer" className="mt-3 inline-block rounded-sm">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={url}
+                        alt={`Buka bukti pembayaran ${order.orderNumber} (bukti ke-${index + 1})`}
+                        className="max-h-64 rounded-sm border border-border object-contain"
+                        referrerPolicy="no-referrer"
+                      />
+                    </a>
                   ) : (
                     /* storage-api belum bisa membuat signed URL (lokal dev);
                        path mentah cukup untuk audit sementara. */

@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import type { DeliveryMethod, Order, OrderItem } from "@/types";
 
@@ -229,15 +228,7 @@ export async function getOrderForCustomer(
 const ALLOWED_PROOF_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 
-export type AttachProofResult = { ok: true } | { ok: false; error: string };
-
-// MIME → ekstensi nama file di bucket payment-proofs. Ekstensi hanya untuk
-// kecocokan dengan allowed_mime_types bucket; sumber kebenaran tetap MIME.
-const PROOF_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
+export type RecordProofResult = { ok: true } | { ok: false; error: string };
 
 type SubmitProofCode =
   | "INVALID_TOKEN"
@@ -259,64 +250,63 @@ const PROOF_ERROR_MESSAGE: Record<SubmitProofCode, string> = {
 };
 
 /**
- * FASE 4.5 — unggah bukti pembayaran.
+ * FASE 4.5 — mencatat bukti pembayaran.
  *
- * Dua langkah, keduanya harus lolos agar bukti tercatat:
- *   1. file masuk bucket privat `payment-proofs` lewat API Storage
- *      (di-guard RLS storage: folder = nomor order + token, nama file = UUID
- *       acak → tidak bisa di-enumerasi orang lain);
- *   2. path-nya dicatat di `payment_proofs` lewat RPC `submit_payment_proof`
- *      yang memvalidasi token, path, MIME, ukuran, dan state order dalam
- *      satu transaksi Postgres.
+ * File diunggah langsung dari browser ke bucket privat `payment-proofs`
+ * (ProofForm) lewat klien Supabase anon + policy RLS `proofs_insert_owner`.
+ * Fungsi ini memastikan objek Storage ada dan metadata cocok, lalu mengirim
+ * metadata ke RPC `submit_payment_proof`, yang memvalidasi token, path, MIME,
+ * ukuran, dan state order dalam satu transaksi Postgres.
  *
- * Jika storage-api down (lokal dev) langkah 1 gagal → pesan generik, tanpa
- * bocor detail. Jika langkah 2 gagal (mis. order sudah EXPIRED di antara
- * kedua panggilan) file ter-upload namun tidak tercatat: aman karena path
- * tidak bisa ditebak, dan pengguna tinggal mengulang dengan file baru.
+ * RLS menolak upload untuk status atau tenggat yang tak sah. Jika status
+ * berubah setelah upload, RPC bisa menolak dan meninggalkan file orphan:
+ * anon tidak punya policy DELETE, dan kedua langkah bukan satu transaksi.
  */
-export async function attachPaymentProof(
-  orderNumber: string,
-  token: string,
-  file: File,
-): Promise<AttachProofResult> {
-  const normalizedOrder = orderNumber.toUpperCase().trim();
-  const normalizedToken = token.trim();
-
-  if (!normalizedOrder || !normalizedToken || file.size === 0) {
-    return { ok: false, error: "Data bukti pembayaran tidak lengkap." };
-  }
-  if (file.size > MAX_PROOF_BYTES) {
-    return { ok: false, error: "Ukuran file maksimal 5 MB." };
-  }
-  const ext = PROOF_EXT[file.type];
-  if (!ext) {
-    return { ok: false, error: "Format file harus JPG, PNG, atau WebP." };
-  }
-
+export async function recordPaymentProof(input: {
+  orderNumber: string;
+  token: string;
+  storagePath: string;
+  mimeType: string;
+  sizeBytes: number;
+}): Promise<RecordProofResult> {
   const supabase = await createClient();
-  const storagePath = `${normalizedOrder}/${normalizedToken}/${randomUUID()}.${ext}`;
 
-  const { error: uploadError } = await supabase.storage
-    .from("payment-proofs")
-    .upload(storagePath, file, { contentType: file.type, upsert: false });
-  if (uploadError) {
-    // Jangan terjemahkan teks storage ke UI: detail bisa membocor kebijakan
-    // RLS / topologi server. Pesan tetap generik, detail ke log server.
-    console.error("[orders] upload bukti:", uploadError.message);
+  // Browser yang mengirim metadata bisa saja tidak mengunggah file sama
+  // sekali. Cek objek via Storage (masih RLS anon, token ada di path) sebelum
+  // RPC mengubah status order.
+  let objectInfo: { size?: number; contentType?: string } | null = null;
+  try {
+    const { data, error: infoError } = await supabase.storage
+      .from("payment-proofs")
+      .info(input.storagePath);
+    if (infoError) {
+      console.error("[orders] info bukti:", infoError.message);
+      return { ok: false, error: "Bukti tidak ditemukan. Unggah ulang file baru." };
+    }
+    objectInfo = data;
+  } catch (error) {
+    console.error("[orders] info bukti exception:", error);
     return {
       ok: false,
-      error: "Pengunggah bukti sedang bermasalah. Coba lagi sebentar.",
+      error: "Pemeriksaan bukti sedang bermasalah. Coba lagi sebentar.",
     };
+  }
+  if (
+    !objectInfo ||
+    objectInfo.size !== input.sizeBytes ||
+    objectInfo.contentType !== input.mimeType
+  ) {
+    return { ok: false, error: "Bukti tidak cocok dengan metadata. Unggah ulang." };
   }
 
   const { data, error: submitError } = await supabase.rpc(
     "submit_payment_proof",
     {
-      p_order_number: normalizedOrder,
-      p_access_token: normalizedToken,
-      p_storage_path: storagePath,
-      p_mime_type: file.type,
-      p_size_bytes: file.size,
+      p_order_number: input.orderNumber,
+      p_access_token: input.token,
+      p_storage_path: input.storagePath,
+      p_mime_type: input.mimeType,
+      p_size_bytes: input.sizeBytes,
     },
   );
   if (submitError) {

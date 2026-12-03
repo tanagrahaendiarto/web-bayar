@@ -1,4 +1,5 @@
 import { MessageCircle } from "lucide-react";
+import { StoreText } from "@/components/layout/store-preferences";
 import { getAdminWhatsApp } from "@/lib/site";
 import { buildWhatsAppLink, buildWhatsAppMessage } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,7 @@ export function WhatsAppButton({
   if (!phone) {
     return (
       <p className={cn("text-xs text-muted-foreground", className)}>
-        Nomor WhatsApp panitia belum diatur (variabel <code>ADMIN_WHATSAPP_NUMBER</code>).
+        <StoreText id="order.noContact" />
       </p>
     );
   }
@@ -33,7 +34,7 @@ export function WhatsAppButton({
       )}
     >
       <MessageCircle className="size-4 text-success" aria-hidden />
-      Konfirmasi via WhatsApp
+      <StoreText id="order.contact" />
     </a>
   );
 }

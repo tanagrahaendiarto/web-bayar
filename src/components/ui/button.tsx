@@ -1,17 +1,17 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/utils";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "brand" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const variantStyles: Record<ButtonVariant, string> = {
-  // CTA utama = amber + teks ink (kontras ±7:1, aman untuk aksesibilitas).
-  // Flat: tanpa bayangan inset, sesuai arah editorial.
-  primary: "bg-accent text-ink hover:bg-accent-strong",
+  // CTA utama = oranye aksi + teks gelap tetap (kontras AA di kedua tema).
+  primary: "bg-accent text-on-accent hover:bg-accent-strong",
+  brand: "bg-primary text-on-primary hover:bg-primary-strong",
   secondary:
     "bg-surface text-ink border border-border-strong hover:border-ink/40 hover:bg-muted",
   ghost: "text-ink hover:bg-muted",
-  danger: "bg-danger text-white hover:brightness-90",
+  danger: "bg-danger text-on-danger hover:brightness-90",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
@@ -27,8 +27,8 @@ export function buttonStyles(
   className?: string,
 ) {
   return cn(
-    "inline-flex cursor-pointer items-center justify-center rounded-md font-medium transition-colors duration-150",
-    "disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex cursor-pointer items-center justify-center rounded-md font-medium transition-colors duration-120",
+    "disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-60",
     variantStyles[variant],
     sizeStyles[size],
     className,
@@ -38,6 +38,7 @@ export function buttonStyles(
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  ref?: Ref<HTMLButtonElement>;
 };
 
 export function Button({

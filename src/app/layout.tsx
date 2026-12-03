@@ -1,25 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Merriweather_Sans, Poppins, Spline_Sans_Mono } from "next/font/google";
+import { StorePreferencesProvider } from "@/components/layout/store-preferences";
+import { PREFERENCES_SCRIPT } from "@/lib/preferences";
 import "./globals.css";
 
 /*
-  Dua typeface, peran jelas:
-  - Fraunces (display): headline & angka besar. Serif editorial dengan
-    optical sizing, memberi kesan penerbit yang premium dan muda.
-  - Plus Jakarta Sans (teks): dibuat di Jakarta, x-height besar → nyaman
-    dibaca di layar HP, dan konteksnya pas untuk audiens Indonesia.
+  Tiga typeface, peran jelas (dari Stitch "Calm Checkout"):
+  - Merriweather Sans (display): judul & angka besar. Hangat, teguh.
+  - Poppins (teks): geometris bersih, nyaman dibaca di layar HP.
+  - Spline Sans Mono (mono): kode pesanan & nominal, angka rata kolom.
 */
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta",
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const merriweather = Merriweather_Sans({
+  variable: "--font-merriweather-sans",
   subsets: ["latin"],
+  weight: ["600", "700"],
   display: "swap",
-  weight: ["500", "600"],
+});
+
+const splineMono = Spline_Sans_Mono({
+  variable: "--font-spline-sans-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -32,17 +41,22 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#111c2b",
+  themeColor: "#176B52",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="id"
+      suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${plusJakarta.variable} ${fraunces.variable} h-full antialiased`}
+      className={`${poppins.variable} ${merriweather.variable} ${splineMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {/* Terapkan tema & bahasa tersimpan sebelum hidrasi (cegah flash). */}
+        <script dangerouslySetInnerHTML={{ __html: PREFERENCES_SCRIPT }} />
+        <StorePreferencesProvider>{children}</StorePreferencesProvider>
+      </body>
     </html>
   );
 }
